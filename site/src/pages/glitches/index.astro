@@ -1,0 +1,137 @@
+---
+import StatusBadge from "../../components/StatusBadge.astro";
+import Base from "../../layouts/Base.astro";
+import { siteData, worksOn } from "../../lib/data.ts";
+import { AGE, CATEGORY, formatDate, STATUS } from "../../lib/labels.ts";
+
+const data = await siteData();
+const latest = data.latest?.version;
+const WORKS_LABEL = { works: "Works", fails: "Doesn't work", untested: "Not tested" } as const;
+---
+
+<Base title="Glitches" description="Every tracked glitch in the 2026 Ocarina of Time remake, with status, age and whether it works on the latest version.">
+  <h1>Glitches</h1>
+  <p class="lede">
+    {data.glitches.length} tracked {data.glitches.length === 1 ? "glitch" : "glitches"}, newest first.
+    {latest && <>“Latest” means version {latest}.</>}
+    Prefer full-text search? Try <a href="/search/">Search</a>.
+  </p>
+
+  <form class="filters" id="filters" hidden aria-label="Filter glitches">
+    <label>Name or alias <input type="search" name="q" autocomplete="off" /></label>
+    <label
+      >Category
+      <select name="category">
+        <option value="">Any</option>
+        {Object.entries(CATEGORY).map(([value, label]) => <option value={value}>{label}</option>)}
+      </select>
+    </label>
+    <label
+      >Status
+      <select name="status">
+        <option value="">Any</option>
+        {Object.entries(STATUS).map(([value, s]) => <option value={value}>{s.label}</option>)}
+      </select>
+    </label>
+    <label
+      >Age
+      <select name="age">
+        <option value="">Any</option>
+        <option value="child">Child</option>
+        <option value="adult">Adult</option>
+      </select>
+    </label>
+    <label
+      >On latest
+      <select name="works">
+        <option value="">Any</option>
+        <option value="works">Works</option>
+        <option value="fails">Doesn't work</option>
+        <option value="untested">Not tested</option>
+      </select>
+    </label>
+    <output class="filter-count" id="filter-count"></output>
+  </form>
+
+  {
+    data.glitches.length === 0 ? (
+      <p class="empty">No glitches yet.</p>
+    ) : (
+      <div class="table-wrap">
+        <table id="glitch-table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Category</th>
+              <th scope="col">Status</th>
+              <th scope="col">Age</th>
+              <th scope="col">{latest ? `On ${latest}` : "On latest"}</th>
+              <th scope="col">First seen</th>
+              <th scope="col">Discovered by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.glitches.map((g) => {
+              const works = worksOn(g, latest);
+              return (
+                <tr
+                  data-search={[g.name, g.slug, ...(g.aliases ?? [])].join(" ").toLowerCase()}
+                  data-category={g.category}
+                  data-status={g.status}
+                  data-age={g.age}
+                  data-works={works}
+                >
+                  <td>
+                    <a href={`/glitches/${g.slug}/`}>{g.name}</a>
+                    {g.aliases && g.aliases.length > 0 && <span class="aliases">aka {g.aliases.join(", ")}</span>}
+                  </td>
+                  <td>{CATEGORY[g.category]}</td>
+                  <td>
+                    <StatusBadge status={g.status} />
+                  </td>
+                  <td>{AGE[g.age]}</td>
+                  <td class={works}>{WORKS_LABEL[works]}</td>
+                  <td>
+                    <time datetime={g.first_seen}>{formatDate(g.first_seen)}</time>
+                  </td>
+                  <td>{g.discovered_by.length ? g.discovered_by.map((p) => p.name).join(", ") : <span class="untested">Unknown</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</Base>
+
+<script>
+  // Progressive enhancement: the full table works without JavaScript.
+  const form = document.querySelector<HTMLFormElement>("#filters");
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>("#glitch-table tbody tr")];
+  const count = document.querySelector<HTMLOutputElement>("#filter-count");
+  if (form && rows.length > 0) {
+    form.hidden = false;
+    const apply = () => {
+      const f = new FormData(form);
+      const q = String(f.get("q") ?? "").trim().toLowerCase();
+      let shown = 0;
+      for (const row of rows) {
+        const d = row.dataset;
+        const age = String(f.get("age") ?? "");
+        const ok =
+          (!q || (d.search ?? "").includes(q)) &&
+          (!f.get("category") || d.category === f.get("category")) &&
+          (!f.get("status") || d.status === f.get("status")) &&
+          (!age || d.age === age || d.age === "both") &&
+          (!f.get("works") || d.works === f.get("works"));
+        row.hidden = !ok;
+        if (ok) shown++;
+      }
+      if (count) count.value = `${shown} of ${rows.length}`;
+    };
+    form.addEventListener("input", apply);
+    form.addEventListener("submit", (e) => e.preventDefault());
+    apply();
+  }
+</script>

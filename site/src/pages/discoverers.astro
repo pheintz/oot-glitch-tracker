@@ -1,0 +1,40 @@
+---
+import Base from "../layouts/Base.astro";
+import { discoverers, siteData } from "../lib/data.ts";
+import { formatDate } from "../lib/labels.ts";
+
+const data = await siteData();
+const people = discoverers(data);
+---
+
+<Base title="Discoverers" description="Everyone credited with discovering a glitch in the 2026 Ocarina of Time remake.">
+  <h1>Discoverers</h1>
+  <p class="lede">
+    Everyone credited with a first discovery. Credit follows the earliest evidence we have; if it's
+    wrong, <a href="/about/#corrections">ask for a correction</a>.
+  </p>
+  {
+    people.length === 0 ? (
+      <p class="empty">No discoveries credited yet.</p>
+    ) : (
+      <ul class="people">
+        {people.map((p) => (
+          <li>
+            <strong>{p.url ? <a href={p.url} rel="noopener">{p.name}</a> : p.name}</strong>
+            <span class="meta">
+              {p.glitches.length} {p.glitches.length === 1 ? "discovery" : "discoveries"}
+            </span>
+            <ul>
+              {p.glitches.map((g) => (
+                <li>
+                  <a href={`/glitches/${g.slug}/`}>{g.name}</a>{" "}
+                  <span class="meta">{formatDate(g.first_seen)}</span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Base>

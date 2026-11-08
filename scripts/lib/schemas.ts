@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   Ajv2020,
   type AnySchemaObject,
@@ -8,7 +9,9 @@ import {
 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 
-export const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
+// import.meta.dirname isn't defined inside Vite's module runner (the site build), so fall back to the URL.
+const here = import.meta.dirname ?? fileURLToPath(new URL(".", import.meta.url));
+export const REPO_ROOT = resolve(here, "..", "..");
 export const SCHEMA_DIR = join(REPO_ROOT, "schema");
 /** Schemas get published at this path on the public site (Phase 1). */
 export const SCHEMA_BASE = "https://remake.soh.tools/schema/";

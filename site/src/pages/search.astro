@@ -1,0 +1,30 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Search" description="Search glitches in the 2026 Ocarina of Time remake by name, alias, summary or setup.">
+  <link slot="head" href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+  <h1>Search</h1>
+  <p class="lede">Search glitch names, aliases, summaries and setups.</p>
+  <div id="search"></div>
+  <noscript>
+    <p>Search needs JavaScript. You can browse the <a href="/glitches/">full list of glitches</a> instead.</p>
+  </noscript>
+  <p class="empty" id="search-missing" hidden>
+    The search index is generated when the site is built (<code>npm run build</code>), so it isn't
+    available in the dev server.
+  </p>
+</Base>
+
+<script is:inline src="/pagefind/pagefind-ui.js"></script>
+<script is:inline>
+  window.addEventListener("DOMContentLoaded", () => {
+    if (typeof PagefindUI === "undefined") {
+      document.getElementById("search-missing").hidden = false;
+      return;
+    }
+    const ui = new PagefindUI({ element: "#search", showSubResults: false, showImages: false, autofocus: true });
+    const q = new URLSearchParams(location.search).get("q");
+    if (q) ui.triggerSearch(q);
+  });
+</script>

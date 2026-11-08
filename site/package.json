@@ -1,0 +1,23 @@
+{
+  "name": "@oot-glitch-tracker/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "tsx ../scripts/gen-zod.ts",
+    "dev": "npm run gen && astro dev",
+    "build": "npm run gen && astro build && pagefind --site dist",
+    "preview": "astro preview",
+    "check": "npm run gen && astro check",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.65.0",
+    "pagefind": "^1.6.0",
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.19",
+    "astro": "^7.4.7"
+  }
+}

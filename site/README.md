@@ -1,18 +1,45 @@
 # site/: public Astro site (Phase 1)
 
-Not started. Built from `content/`, deployed to GitHub Pages (docs/design.md, "Public site").
+Static Astro 7 site built from `../content/`, deployed to GitHub Pages at
+**https://remake.soh.tools** by `.github/workflows/build-deploy.yml` (every push to `main` + nightly).
 
-Phase 1 notes:
+| Route | What |
+|---|---|
+| `/` and `/latest/2/`… | Latest: approved feed items, 30 per page, plus "Recently discovered" and "Recently patched" |
+| `/glitches/` | Table with filters (category, status, age, works on latest). Filters need JS; the table doesn't |
+| `/glitches/<slug>/` | Summary, setup, version matrix, evidence (click-to-load embeds), git-based history |
+| `/versions/`, `/discoverers/`, `/submit/`, `/about/`, `/search/` | As described in docs/design.md |
+| `/feed.xml`, `/feed.json`, `/glitches.xml` | RSS / JSON Feed of Latest; RSS of new and patched glitches |
+| `/api/glitches.json` | All glitches with evidence, for other tools |
+| `/schema/*.schema.json` | The JSON Schemas, so their `$id`s resolve |
 
-- Don't use Astro's default YAML loader for content. It parses dates into `Date` objects, but
-  the schemas (and `scripts/lib/yaml.ts`) keep them as strings. Use a custom loader built on the
-  same `yaml` package.
-- Generate the Zod types from `schema/*.schema.json`, and dereference the `common.schema.json`
-  `$ref`s first.
-- Host: **`https://remake.soh.tools`**. Set `site: "https://remake.soh.tools"` and `base: "/"`, and
-  commit `site/public/CNAME` containing `remake.soh.tools`. In repo Settings → Pages, set the source
-  to "GitHub Actions" and the custom domain to `remake.soh.tools` *before* the owner adds the
-  `remake` CNAME → `pheintz.github.io` record in Google Cloud DNS. Verifying `soh.tools` under the
-  account's Pages settings also protects every subdomain from takeover.
-- Publish `schema/*.schema.json` at `/schema/` so the schema `$id`s resolve.
-- Delete the placeholder `content/glitches/sample-glitch.yml` and its evidence before the site goes public.
+## How it fits together
+
+- `src/content.config.ts` runs `scripts/lib/content.ts` (ajv, the same as CI) and throws on any
+  error, then loads entries with Zod types generated from `../schema/` (`npm run gen`, output in
+  `src/generated/`, which is gitignored).
+- `src/lib/data.ts` has the sorted collections and derived views. `src/lib/setup.ts` parses setup
+  text into blocks rendered without `set:html`. `src/lib/embed.ts` gets YouTube and Twitch embed
+  info from evidence URLs.
+- `../scripts/lib/history.ts` builds each glitch's timeline from git history.
+- Pagefind indexes only glitch pages (`data-pagefind-body`), after `astro build`.
+
+## Commands (from the repo root)
+
+```bash
+npm run site:dev               # http://localhost:4321 (search index isn't built in dev)
+npm run site:build             # site/dist with the Pagefind index
+npm run check -w site          # astro check
+npm run test:e2e -w site       # Playwright smoke tests (build first; stop any other astro preview)
+```
+
+The first local Playwright run needs `npx playwright install chromium` (run inside `site/`).
+
+## Going live (owner steps)
+
+Actions deploys ignore CNAME files, so the custom domain lives in the repo's Pages settings:
+
+1. Repo **Settings → Pages**: Source **GitHub Actions**, custom domain `remake.soh.tools`.
+2. DNS for soh.tools (Squarespace Domains): `CNAME remake → pheintz.github.io`.
+3. Once the DNS check passes, tick **Enforce HTTPS**.
+4. Optional, recommended: verify `soh.tools` under the account's **Settings → Pages**, so no one else can claim its subdomains.

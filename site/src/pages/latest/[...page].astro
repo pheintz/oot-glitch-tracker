@@ -1,0 +1,33 @@
+---
+import type { GetStaticPaths, Page } from "astro";
+import FeedEntry from "../../components/FeedEntry.astro";
+import Base from "../../layouts/Base.astro";
+import { type FeedEntry as Entry, siteData } from "../../lib/data.ts";
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const data = await siteData();
+  return paginate(data.feed, { pageSize: 30 });
+}) satisfies GetStaticPaths;
+
+interface Props {
+  page: Page<Entry>;
+}
+const { page } = Astro.props;
+---
+
+<Base title={`Latest, page ${page.currentPage}`}>
+  <h1>Latest <small class="lede">page {page.currentPage} of {page.lastPage}</small></h1>
+  <div class="feed">
+    {
+      page.data.length === 0 ? (
+        <p class="empty">Nothing has been approved yet.</p>
+      ) : (
+        page.data.map((entry) => <FeedEntry entry={entry} />)
+      )
+    }
+  </div>
+  <nav class="pager" aria-label="Pages">
+    {page.url.prev ? <a href={page.currentPage === 2 ? "/" : page.url.prev}>← Newer</a> : <span />}
+    {page.url.next ? <a href={page.url.next}>Older →</a> : <span />}
+  </nav>
+</Base>

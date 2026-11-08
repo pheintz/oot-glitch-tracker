@@ -12,8 +12,8 @@ Design: [docs/design.md](docs/design.md). Where verified provider limits differ 
 
 ## Status
 
-Phase 0 (foundation): schemas, fixtures, content validation, CI, provider limits. The site,
-the Cloudflare Worker and the always-on worker are not built yet.
+Phase 0 (foundation) is done. Phase 1 (the public Astro site) is built and tested, and waits on the
+Pages and DNS setup to go live. The Cloudflare Worker and the always-on worker are not built yet.
 
 ## Layout
 
@@ -34,6 +34,8 @@ npm ci
 npm run check            # validate + lint + typecheck + test
 npm run validate         # content/ against schema/ + cross-file rules
 npm run id -- gl         # new glitch ID (ev for evidence)
+npm run site:dev         # local site at http://localhost:4321
+npm run site:build       # production build in site/dist (with search index)
 ```
 
 Python worker: see [worker/README.md](worker/README.md).

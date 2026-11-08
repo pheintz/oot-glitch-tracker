@@ -49,4 +49,29 @@ Still open: 3 (Discord servers and channels), 4 (starting tracked sources), 5 (a
   them, so "N64 vs remake" comparisons stay in the feed.
 - **Extraction `age`** may be `null` (unknown). Published glitches still require child, adult or both.
 - **Schema `$id` base:** `https://remake.soh.tools/schema/`. Phase 1 publishes `schema/*.json` at that path.
+## Choices made where the doc is silent (Phase 1)
+
+- **Zod generation:** a small in-repo generator (`scripts/lib/zod-gen.ts`) instead of a library. It
+  supports exactly this repo's JSON Schema subset and throws on anything else. Zod provides types
+  and a shape check; ajv stays the full validator (formats, if/then, uniqueItems) and runs first in
+  the content loader.
+- **Setup rendering:** setup text supports numbered lists, bullets, paragraphs and `code`, parsed
+  into blocks and rendered escaped. There is no Markdown library and no raw HTML.
+- **Status timeline:** each commit's YAML is parsed and compared with the previous one (via
+  `git log --follow` + `git show`) instead of parsing `git log -p` diff lines, so reformatting
+  produces no false events.
+- **Extra route `/search/`:** the Pagefind UI page, linked in the nav. Only glitch pages are
+  indexed (`data-pagefind-body`), with filters for status and category. It uses Pagefind's
+  Default UI, which 1.6 still supports; its newer Component UI is an option later.
+- **Paging:** the home page shows the newest 30 items; `/latest/2/` onward has the rest.
+- **`/submit/`:** shows a GitHub-issue fallback until `PUBLIC_SUBMIT_URL` and
+  `PUBLIC_TURNSTILE_SITEKEY` are set (the Worker's `/submit` is Phase 4).
+- **Corrections and removals:** go through GitHub issues on the public repo (prefilled links
+  on every glitch page and on `/about/`). No email address is published.
+- **Also published:** `/schema/*.schema.json`, so schema `$id`s resolve.
+- **Placeholder alias:** the sample glitch's alias changed to `pipeline check`, so the smoke test's
+  alias search doesn't also match the name.
+
+## Deferred
+
 - **Bot path guard** (App commits only under `content/feed/**` and `content/sources.yml`): left for Phase 2, when the GitHub App exists and its bot login is known.

@@ -1,0 +1,31 @@
+---
+/** Renders parsed setup blocks with normal (escaped) expressions only. See lib/setup.ts. */
+import { parseSetup } from "../lib/setup.ts";
+
+interface Props {
+  text: string;
+}
+const blocks = parseSetup(Astro.props.text);
+---
+
+<div class="setup">
+  {
+    blocks.map((b) =>
+      b.type === "p" ? (
+        <p>{b.text.map((s) => (s.code ? <code>{s.text}</code> : s.text))}</p>
+      ) : b.type === "ol" ? (
+        <ol>
+          {b.items.map((item) => (
+            <li>{item.map((s) => (s.code ? <code>{s.text}</code> : s.text))}</li>
+          ))}
+        </ol>
+      ) : (
+        <ul>
+          {b.items.map((item) => (
+            <li>{item.map((s) => (s.code ? <code>{s.text}</code> : s.text))}</li>
+          ))}
+        </ul>
+      ),
+    )
+  }
+</div>

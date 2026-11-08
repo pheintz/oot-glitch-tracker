@@ -25,9 +25,11 @@ when unsure.
 ## Phase status
 
 - [x] **Phase 0: Foundation.** Schemas + fixtures, content validator, validate-pr workflow,
-  `config/limits.{ts,py}`. Passes locally. CI hasn't run on GitHub because the public
-  repo isn't created yet.
-- [ ] Phase 1: Public site (`site/`)
+  `config/limits.{ts,py}`. Done: CI green on the first push to `pheintz/oot-glitch-tracker`
+  (2026-11-07).
+- [ ] **Phase 1: Public site** (`site/`). Built, tested locally (vitest, astro check, Playwright
+  smoke). Not yet live: needs Pages enabled with the `remake.soh.tools` domain and the DNS record,
+  then the acceptance test (push a glitch, see it live within 10 min, find it by alias).
 - [ ] Phase 2: Edge, feed and review (`edge/`)
 - [ ] Phase 3: Always-on worker and extraction (`worker/`)
 - [ ] Phase 4: More sources
@@ -53,8 +55,13 @@ npm run check                     # everything below, in order
 npm run validate                  # content/ vs schema/ + cross-file rules (scripts/lib/content.ts)
 npm run lint                      # Biome (TS/JSON; YAML and Markdown are not formatted)
 npm run typecheck                 # tsc --noEmit
-npm test                          # vitest: fixtures, content rules, config, ulid
+npm test                          # vitest: fixtures, content rules, config, zod-gen, history, site libs
 npm run id -- gl|ev [count]       # new IDs
+
+npm run site:dev                  # Astro dev server (no search index in dev)
+npm run site:build                # gen Zod → astro build → Pagefind, output site/dist
+npm run check -w site             # astro check (TypeScript 6 in site/, TS 7 at the root)
+npm run test:e2e -w site          # Playwright smoke tests against the built site
 
 cd worker && .venv/Scripts/python -m pytest      # same fixtures through Python jsonschema
 cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
@@ -100,6 +107,18 @@ cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
 
 **Tests:** CI never calls live APIs. Every external client gets a mock and a recorded fixture.
 The owner records fixtures manually with `scripts/record-fixtures` (to be written).
+
+**Site (`site/`)**
+- Content comes in through `src/content.config.ts`, which runs the full ajv validation first and
+  throws on any error. Zod types are generated from `schema/` into `src/generated/` (gitignored)
+  by `scripts/gen-zod.ts` before every dev/build/check.
+- Never use `set:html` for content. Setup text is parsed into blocks (`src/lib/setup.ts`) and
+  rendered with normal escaped expressions.
+- Embeds load only on click (`src/components/Embed.astro`). No third-party requests before that.
+- The status timeline is read from git (`scripts/lib/history.ts`), so CI checkouts need
+  `fetch-depth: 0`.
+- Astro 7 allows only one `astro preview` per project. Stop any other preview before
+  running Playwright.
 
 **Untrusted input:** transcripts and posts go to the LLM only as delimited data. Extraction output
 is schema-validated and never executed or used to pick tools.

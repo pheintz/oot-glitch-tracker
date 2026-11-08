@@ -1,0 +1,32 @@
+---
+import type { Glitch } from "../generated/schemas.ts";
+import StatusBadge from "./StatusBadge.astro";
+
+interface Props {
+  heading: string;
+  glitches: Glitch[];
+  empty: string;
+  /** Text shown after each glitch, e.g. its date. */
+  note: (g: Glitch) => string;
+}
+const { heading, glitches, empty, note } = Astro.props;
+---
+
+<section class="strip">
+  <h2>{heading}</h2>
+  {
+    glitches.length === 0 ? (
+      <p class="empty">{empty}</p>
+    ) : (
+      <ul>
+        {glitches.map((g) => (
+          <li>
+            <a href={`/glitches/${g.slug}/`}>{g.name}</a>
+            <StatusBadge status={g.status} />
+            <span class="strip-note">{note(g)}</span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</section>

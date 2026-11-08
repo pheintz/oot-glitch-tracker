@@ -1,0 +1,56 @@
+---
+import Base from "../layouts/Base.astro";
+import { REPO_URL } from "../lib/labels.ts";
+
+// The Worker's /submit endpoint and Turnstile arrive in Phase 4. Until both are configured the
+// page explains how to send something in instead of showing a form that can't work.
+const endpoint = import.meta.env.PUBLIC_SUBMIT_URL;
+const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY;
+const open = Boolean(endpoint && sitekey);
+
+const issue = new URL(`${REPO_URL}/issues/new`);
+issue.searchParams.set("title", "Glitch submission: ");
+issue.searchParams.set(
+  "body",
+  "Link to the video or post:\n\nGame version (if known):\n\nAnything else (setup, who found it first):\n",
+);
+---
+
+<Base title="Submit" description="Send in a video or post showing a glitch in the 2026 Ocarina of Time remake.">
+  {open && <script slot="head" is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+  <div class="prose">
+    <h1>Submit a glitch</h1>
+    <p class="lede">
+      Found a glitch in the 2026 remake, or a video or post showing one? Send the link. A reviewer
+      checks every submission before anything appears on the site. Only the Switch 2 remake is
+      covered; please don't send N64 or 3DS glitches.
+    </p>
+    {
+      open ? (
+        <form class="form" method="post" action={endpoint}>
+          <label>
+            Link to the video or post
+            <input type="url" name="url" required placeholder="https://" />
+          </label>
+          <label>
+            Notes (optional): game version, setup, who found it first
+            <textarea name="note" rows="4" maxlength="2000" />
+          </label>
+          <div class="cf-turnstile" data-sitekey={sitekey} />
+          <button class="button" type="submit">
+            Send for review
+          </button>
+        </form>
+      ) : (
+        <>
+          <p>
+            The submission form isn't open yet. Until it is, please{" "}
+            <a href={issue.toString()}>open an issue on GitHub</a> with the link, the game version
+            if you know it, and who found it first.
+          </p>
+          <p class="empty">The form will open once the review pipeline is running.</p>
+        </>
+      )
+    }
+  </div>
+</Base>

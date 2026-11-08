@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/*.md", "!**/*.yml", "!worker", "!config/**/*.py"]
+    "includes": ["**", "!**/*.md", "!**/*.yml", "!**/*.astro", "!worker", "!config/**/*.py"]
   },
   "formatter": {
     "enabled": true,

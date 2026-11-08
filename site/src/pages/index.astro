@@ -1,0 +1,53 @@
+---
+import FeedEntry from "../components/FeedEntry.astro";
+import GlitchStrip from "../components/GlitchStrip.astro";
+import Base from "../layouts/Base.astro";
+import { patchedDate, recentlyDiscovered, recentlyPatched, siteData } from "../lib/data.ts";
+import { formatDate } from "../lib/labels.ts";
+
+const PAGE_SIZE = 30;
+
+const data = await siteData();
+const latest = data.feed.slice(0, PAGE_SIZE);
+---
+
+<Base>
+  <h1>Latest</h1>
+  <p class="lede">
+    New videos and posts about glitches in the 2026 Ocarina of Time remake, newest first. Every
+    entry here was checked by a reviewer before it was published.
+  </p>
+  <div class="home-grid">
+    <div class="feed">
+      {
+        latest.length === 0 ? (
+          <p class="empty">
+            Nothing has been approved yet. New glitch videos and posts will show up here after review.
+          </p>
+        ) : (
+          latest.map((entry) => <FeedEntry entry={entry} />)
+        )
+      }
+      {data.feed.length > PAGE_SIZE && (
+        <nav class="pager" aria-label="Older entries">
+          <span />
+          <a href="/latest/2/">Older →</a>
+        </nav>
+      )}
+    </div>
+    <aside class="strips" aria-label="Recent changes">
+      <GlitchStrip
+        heading="Recently discovered"
+        glitches={recentlyDiscovered(data, 6)}
+        empty="No glitches yet."
+        note={(g) => `First seen ${formatDate(g.first_seen)}`}
+      />
+      <GlitchStrip
+        heading="Recently patched"
+        glitches={recentlyPatched(data, 6)}
+        empty="Nothing patched yet."
+        note={(g) => `Patched in ${g.patched_in}${patchedDate(data, g) ? ` (${formatDate(patchedDate(data, g) ?? "")})` : ""}`}
+      />
+    </aside>
+  </div>
+</Base>

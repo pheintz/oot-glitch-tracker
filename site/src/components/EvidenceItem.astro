@@ -1,0 +1,42 @@
+---
+import type { Evidence } from "../generated/schemas.ts";
+import { evidenceTitle, formatDate, formatTimestamp, KIND } from "../lib/labels.ts";
+import Embed from "./Embed.astro";
+
+interface Props {
+  evidence: Evidence;
+}
+const { evidence: e } = Astro.props;
+const title = evidenceTitle(e);
+---
+
+<article class="evidence">
+  <p class="evidence-kind">{KIND[e.kind]}</p>
+  {
+    e.title ? (
+      <h3 class="evidence-title">
+        <a href={e.url} rel="noopener">
+          {e.title}
+        </a>
+      </h3>
+    ) : (
+      <blockquote class="evidence-excerpt">
+        <a href={e.url} rel="noopener">
+          {e.excerpt}
+        </a>
+      </blockquote>
+    )
+  }
+  <p class="meta">
+    {e.author.url ? <a href={e.author.url} rel="noopener">{e.author.name}</a> : <span>{e.author.name}</span>}
+    <span>·</span>
+    <time datetime={e.published_at}>{formatDate(e.published_at)}</time>
+    {e.game_version && <span>· on {e.game_version}</span>}
+    {typeof e.timestamp_s === "number" && <span>· at {formatTimestamp(e.timestamp_s)}</span>}
+  </p>
+  <Embed url={e.url} title={title} timestampS={e.timestamp_s} />
+  <p class="evidence-links">
+    <a href={e.url} rel="noopener">Original</a>
+    {e.archive_url && <a href={e.archive_url} rel="noopener">Archived copy</a>}
+  </p>
+</article>

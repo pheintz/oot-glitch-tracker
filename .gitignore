@@ -24,3 +24,8 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# Site build output and generated code
+site/src/generated/
+site/test-results/
+site/playwright-report/

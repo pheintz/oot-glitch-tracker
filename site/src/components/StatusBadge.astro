@@ -1,0 +1,16 @@
+---
+import type { Glitch } from "../generated/schemas.ts";
+import { STATUS } from "../lib/labels.ts";
+
+interface Props {
+  status: Glitch["status"];
+  filter?: boolean;
+}
+const { status, filter = false } = Astro.props;
+---
+
+<span
+  class={`badge status-${status}`}
+  title={STATUS[status].meaning}
+  data-pagefind-filter={filter ? "Status" : undefined}>{STATUS[status].label}</span
+>

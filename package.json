@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "id": "tsx scripts/new-id.ts",
-    "check": "npm run validate && npm run lint && npm run typecheck && npm test"
+    "check": "npm run validate && npm run lint && npm run typecheck && npm test",
+    "site:build": "npm run build -w site",
+    "site:dev": "npm run dev -w site"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",
@@ -24,5 +26,8 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.0",
     "yaml": "^2.9.1"
-  }
+  },
+  "workspaces": [
+    "site"
+  ]
 }

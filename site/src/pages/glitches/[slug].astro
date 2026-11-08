@@ -1,0 +1,229 @@
+---
+import type { GetStaticPaths } from "astro";
+import { glitchHistory, type Change } from "../../../../scripts/lib/history.ts";
+import EvidenceItem from "../../components/EvidenceItem.astro";
+import SetupSteps from "../../components/SetupSteps.astro";
+import StatusBadge from "../../components/StatusBadge.astro";
+import type { Glitch } from "../../generated/schemas.ts";
+import Base from "../../layouts/Base.astro";
+import { evidenceFor, siteData, worksOn } from "../../lib/data.ts";
+import { AGE, CATEGORY, formatDate, REPO_URL, STATUS } from "../../lib/labels.ts";
+
+export const getStaticPaths = (async () => {
+  const data = await siteData();
+  return data.glitches.map((glitch) => ({ params: { slug: glitch.slug }, props: { glitch } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  glitch: Glitch;
+}
+const { glitch: g } = Astro.props;
+const data = await siteData();
+const evidence = evidenceFor(data, g);
+const related = (g.related ?? []).flatMap((id) => data.glitchById.get(id) ?? []);
+const versionsNewestFirst = [...data.versions].reverse();
+const history = glitchHistory(__REPO_ROOT__, `content/glitches/${g.slug}.yml`).reverse();
+const latest = data.latest?.version;
+
+const statusLabel = (s: string) => STATUS[s as Glitch["status"]]?.label ?? s;
+function describe(c: Change): string {
+  switch (c.kind) {
+    case "added":
+      return `Added as ${statusLabel(c.status)}`;
+    case "status":
+      return `Status: ${statusLabel(c.from)} → ${statusLabel(c.to)}`;
+    case "tested":
+      return c.previously === undefined
+        ? `Tested on ${c.version}: ${c.works ? "works" : "doesn't work"}`
+        : `${c.version}: ${c.works ? "now works" : "no longer works"}`;
+    case "patched":
+      return c.version ? `Marked patched in ${c.version}` : `No longer marked patched (was ${c.previously})`;
+    case "renamed":
+      return `Renamed from ${c.from} to ${c.to}`;
+    case "edited":
+      return `Updated ${c.fields.join(", ").replaceAll("_", " ")}`;
+  }
+}
+
+const correction = new URL(`${REPO_URL}/issues/new`);
+correction.searchParams.set("title", `Correction: ${g.name}`);
+correction.searchParams.set("body", `Glitch: ${new URL(`/glitches/${g.slug}/`, Astro.site)}\n\nWhat should change, and the source for it:\n`);
+---
+
+<Base title={g.name} description={g.summary}>
+  <article data-pagefind-body>
+    <div class="glitch-head">
+      <StatusBadge status={g.status} filter />
+      <span class="tag" data-pagefind-filter="Category">{CATEGORY[g.category]}</span>
+      <span class="tag">{AGE[g.age]}</span>
+      {g.rta_viable && <span class="tag">Used in RTA</span>}
+    </div>
+    <h1 data-pagefind-meta="title" data-pagefind-weight="10">{g.name}</h1>
+    {g.aliases && g.aliases.length > 0 && <p class="lede" data-pagefind-weight="8">Also known as {g.aliases.join(", ")}</p>}
+    <p>{g.summary}</p>
+
+    {
+      g.status === "debunked" && (
+        <p class="notice notice-debunked">Debunked: this was shown to be fake, misattributed or an emulator artifact.</p>
+      )
+    }
+    {
+      g.patched_in && g.status !== "debunked" && (
+        <p class="notice notice-patched">Patched in version {g.patched_in}. It may still work on older versions.</p>
+      )
+    }
+
+    <div class="glitch-grid">
+      <div>
+        <section>
+          <h2>Setup</h2>
+          {g.setup ? <SetupSteps text={g.setup} /> : <p class="empty">No reliable written setup yet.</p>}
+        </section>
+
+        <section data-pagefind-ignore>
+          <h2>Versions</h2>
+          {
+            data.versions.length === 0 ? (
+              <p class="empty">No game versions recorded.</p>
+            ) : (
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Version</th>
+                      <th scope="col">Released</th>
+                      <th scope="col">Result</th>
+                      <th scope="col">Tested</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {versionsNewestFirst.map((v) => {
+                      const w = worksOn(g, v.version);
+                      const t = g.versions.find((x) => x.version === v.version);
+                      return (
+                        <tr>
+                          <td>
+                            {v.version}
+                            {v.version === latest && <span class="tag">latest</span>}
+                            {v.version === g.patched_in && <span class="tag">patched here</span>}
+                          </td>
+                          <td>{formatDate(v.released)}</td>
+                          <td class={w}>{w === "works" ? "Works" : w === "fails" ? "Doesn't work" : "Not tested"}</td>
+                          <td>{t ? formatDate(t.tested) : "–"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+        </section>
+
+        <section data-pagefind-ignore>
+          <h2>Evidence</h2>
+          <div class="evidence-list">
+            {evidence.map((e) => <EvidenceItem evidence={e} />)}
+          </div>
+        </section>
+
+        <section data-pagefind-ignore>
+          <h2>History</h2>
+          {
+            history.length === 0 ? (
+              <p class="empty">No history available for this build.</p>
+            ) : (
+              <ol class="timeline">
+                {history.map((ev) => (
+                  <li>
+                    <p class="meta">
+                      <time datetime={ev.date}>{formatDate(ev.date)}</time>
+                      <span>·</span>
+                      <a href={`${REPO_URL}/commit/${ev.sha}`}>{ev.sha.slice(0, 7)}</a>
+                    </p>
+                    <ul>
+                      {ev.changes.map((c) => (
+                        <li>{describe(c)}</li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            )
+          }
+        </section>
+      </div>
+
+      <aside class="card" data-pagefind-ignore>
+        <dl class="facts">
+          <div>
+            <dt>Status</dt>
+            <dd>{STATUS[g.status].label}: {STATUS[g.status].meaning}</dd>
+          </div>
+          <div>
+            <dt>Discovered by</dt>
+            <dd>
+              {
+                g.discovered_by.length === 0
+                  ? "Unknown"
+                  : g.discovered_by.map((p, i) => (
+                      <>
+                        {i > 0 && ", "}
+                        {p.url ? <a href={p.url} rel="noopener">{p.name}</a> : p.name}
+                      </>
+                    ))
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>First seen</dt>
+            <dd><time datetime={g.first_seen}>{formatDate(g.first_seen)}</time></dd>
+          </div>
+          {
+            g.requirements && g.requirements.length > 0 && (
+              <div>
+                <dt>Requirements</dt>
+                <dd>{g.requirements.map((r) => r.replaceAll("-", " ")).join(", ")}</dd>
+              </div>
+            )
+          }
+          {
+            latest && (
+              <div>
+                <dt>On {latest}</dt>
+                <dd class={worksOn(g, latest)}>
+                  {worksOn(g, latest) === "works" ? "Works" : worksOn(g, latest) === "fails" ? "Doesn't work" : "Not tested yet"}
+                </dd>
+              </div>
+            )
+          }
+          {
+            related.length > 0 && (
+              <div>
+                <dt>Related</dt>
+                <dd>
+                  {related.map((r, i) => (
+                    <>
+                      {i > 0 && ", "}
+                      <a href={`/glitches/${r.slug}/`}>{r.name}</a>
+                    </>
+                  ))}
+                </dd>
+              </div>
+            )
+          }
+          <div>
+            <dt>Last updated</dt>
+            <dd>{formatDate(g.updated)}</dd>
+          </div>
+        </dl>
+      </aside>
+    </div>
+  </article>
+
+  <p class="page-actions">
+    <a href={correction.toString()}>Suggest a correction</a>
+    <a href={`${REPO_URL}/edit/main/content/glitches/${g.slug}.yml`}>Edit on GitHub</a>
+    <a href={`${REPO_URL}/commits/main/content/glitches/${g.slug}.yml`}>Full history</a>
+  </p>
+</Base>

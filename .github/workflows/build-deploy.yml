@@ -1,0 +1,52 @@
+name: build-deploy
+
+# Builds the Astro site from content/ and deploys it to GitHub Pages (https://remake.soh.tools).
+# Runs on every push to main and nightly (docs/design.md, "Public site").
+# The build re-validates content/ and fails on any error, so invalid content never deploys.
+# The custom domain is set in the repo's Pages settings; Actions deploys ignore CNAME files.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *" # nightly, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # each glitch's status timeline is read from git history
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build site (validates content first)
+        run: npm run build -w site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -14,6 +14,16 @@ export type Report = {
     versions: number;
     sources: number;
   };
+  /**
+   * The schema-valid objects, for consumers like the site's content loader. Only trust this
+   * when `errors` is empty: invalid files are left out.
+   */
+  data: {
+    glitches: Record<string, unknown>[];
+    evidence: Record<string, unknown>[];
+    feed: Record<string, unknown>[];
+    versions: Record<string, unknown>[];
+  };
 };
 
 // Shapes after schema validation. Only the fields the cross-file checks read.
@@ -93,6 +103,7 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
 
   // ---- 2. versions.yml and sources.yml
   const versions = new Map<string, Version>();
+  let versionList: Version[] = [];
   const versionsPath = join(contentDir, "versions.yml");
   if (!exists(versionsPath)) {
     errors.push({
@@ -101,6 +112,7 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
     });
   } else {
     const v = load<Version[]>(versionsPath, "versions");
+    versionList = v?.data ?? [];
     v?.data.forEach((ver, i) => {
       if (versions.has(ver.version)) {
         errors.push(at(v, `/${i}/version`, `duplicate version "${ver.version}"`));
@@ -233,6 +245,7 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
 
   // ---- 5. Feed months
   let feedItems = 0;
+  const feedList: FeedItem[] = [];
   const inFeed = new Map<string, string>(); // evidence id → file
   for (const abs of feedFiles) {
     const month = basename(abs, ".yml");
@@ -242,6 +255,7 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
     }
     if (!f) continue;
     feedItems += f.data.length;
+    feedList.push(...f.data);
     f.data.forEach((item, i) => {
       referenced.add(item.evidence);
       if (!item.approved_at.startsWith(month)) {
@@ -283,6 +297,12 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
       feedItems,
       versions: versions.size,
       sources: sourceCount,
+    },
+    data: {
+      glitches: glitches.map((g) => g.data),
+      evidence: [...evidence.values()].map((e) => e.data),
+      feed: feedList,
+      versions: versionList,
     },
   };
 }

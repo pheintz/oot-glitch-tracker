@@ -1,0 +1,83 @@
+---
+import Base from "../layouts/Base.astro";
+import { REPO_URL, STATUS } from "../lib/labels.ts";
+
+const removal = new URL(`${REPO_URL}/issues/new`);
+removal.searchParams.set("title", "Removal request: ");
+removal.searchParams.set("body", "Page or item to remove:\n\nYour connection to it (for example, you made the video):\n");
+---
+
+<Base title="About" description="How the OoT Remake Glitch Tracker works, how credit is given, and how to request a correction or removal.">
+  <div class="prose">
+    <h1>About</h1>
+    <p class="lede">
+      This site tracks glitches in the <strong>2026 Ocarina of Time remake for Nintendo Switch 2</strong>
+      as they're found, reproduced and patched. It doesn't cover the original N64 or 3DS games,
+      except as cross-references.
+    </p>
+
+    <h2>How it works</h2>
+    <p>
+      New glitch content from YouTube, Twitch, Discord, Bluesky, Reddit and speedrun.com is turned into
+      draft entries. (The automated collection is still being built; for now drafts are added by hand.)
+      A person reviews every draft. Nothing appears here without that review, and every change to a
+      glitch is a public commit, so each glitch page shows its full history.
+    </p>
+    <p>
+      Glitches move quickly while the game is being patched, so every glitch records which game
+      versions it was tested on, and which version patched it.
+    </p>
+
+    <h2>Statuses</h2>
+    <dl class="facts">
+      {
+        Object.values(STATUS).map((s) => (
+          <div>
+            <dt>{s.label}</dt>
+            <dd>{s.meaning}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <h2 id="attribution">Credit and attribution</h2>
+    <ul>
+      <li>Every glitch credits its discoverer and links the earliest evidence we have.</li>
+      <li>
+        We link to and embed the original videos and posts through the official players. We never
+        re-upload or host anyone's videos or clips.
+      </li>
+      <li>
+        Video players load only after you click them, so YouTube and Twitch aren't contacted before you ask.
+      </li>
+      <li>
+        From Discord we keep only a message link, the author's display name and a short excerpt, and only
+        from servers that invited the bot.
+      </li>
+    </ul>
+
+    <h2 id="corrections">Corrections and removals</h2>
+    <p>
+      If credit is wrong, a setup is inaccurate, or a version result is out of date,
+      <a href={`${REPO_URL}/issues/new?title=Correction%3A%20`}>open a correction issue</a> or send a
+      pull request; every glitch page has a "Suggest a correction" link.
+    </p>
+    <p>
+      If you made a video or post linked here and want it removed,
+      <a href={removal.toString()}>request a removal</a>. Removals are honored within 48 hours.
+    </p>
+
+    <h2>Data</h2>
+    <p>
+      Everything here is open for reuse by wikis and route tools: <a href="/api/glitches.json">glitches.json</a>
+      (all glitches with their evidence), the <a href="/feed.xml">Latest RSS feed</a> or
+      <a href="/feed.json">JSON Feed</a>, a <a href="/glitches.xml">feed of new and patched glitches</a>, and the
+      <a href="/schema/glitch.schema.json">JSON Schemas</a>. The source is on <a href={REPO_URL}>GitHub</a>.
+    </p>
+
+    <h2>Not affiliated with Nintendo</h2>
+    <p>
+      This is a fan project. The Legend of Zelda and Ocarina of Time are trademarks of Nintendo.
+    </p>
+  </div>
+</Base>

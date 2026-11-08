@@ -1,0 +1,25 @@
+---
+import type { FeedEntry } from "../lib/data.ts";
+import { formatDate } from "../lib/labels.ts";
+import EvidenceItem from "./EvidenceItem.astro";
+import StatusBadge from "./StatusBadge.astro";
+
+interface Props {
+  entry: FeedEntry;
+}
+const { entry } = Astro.props;
+---
+
+<section class="feed-entry">
+  {
+    entry.glitchEntry && (
+      <p class="feed-glitch">
+        <a href={`/glitches/${entry.glitchEntry.slug}/`}>{entry.glitchEntry.name}</a>
+        <StatusBadge status={entry.glitchEntry.status} />
+      </p>
+    )
+  }
+  {entry.blurb && <p class="feed-blurb">{entry.blurb}</p>}
+  <EvidenceItem evidence={entry.item} />
+  <p class="feed-approved">Approved <time datetime={entry.approved_at}>{formatDate(entry.approved_at)}</time></p>
+</section>

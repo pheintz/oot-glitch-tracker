@@ -1,0 +1,72 @@
+---
+import StatusBadge from "../components/StatusBadge.astro";
+import Base from "../layouts/Base.astro";
+import { siteData, startedWorkingIn } from "../lib/data.ts";
+import { formatDate } from "../lib/labels.ts";
+
+const data = await siteData();
+const versions = [...data.versions].reverse();
+---
+
+<Base title="Versions" description="Every version of the 2026 Ocarina of Time remake, with what each one patched or broke.">
+  <h1>Game versions</h1>
+  <p class="lede">
+    Every known version of the remake, newest first, with the glitches each one patched or made work.
+    A version is only listed once there's a source for it.
+  </p>
+  <div class="version-list">
+    {
+      versions.map((v) => {
+        const patched = data.glitches.filter((g) => g.patched_in === v.version);
+        const started = startedWorkingIn(data, v.version);
+        const tested = data.glitches.filter((g) => g.versions.some((t) => t.version === v.version));
+        return (
+          <section class="version-block" id={`v${v.version}`}>
+            <h2>
+              {v.version} {v.version === data.latest?.version && <span class="tag">latest</span>}
+            </h2>
+            <p class="meta">
+              Released <time datetime={v.released}>{formatDate(v.released)}</time>
+              {v.source && (
+                <>
+                  <span>·</span>
+                  <a href={v.source} rel="noopener">
+                    Patch notes
+                  </a>
+                </>
+              )}
+            </p>
+            {v.notes && <p>{v.notes}</p>}
+            <h3>Patched in this version</h3>
+            {patched.length === 0 ? (
+              <p class="empty">None recorded.</p>
+            ) : (
+              <ul>
+                {patched.map((g) => (
+                  <li>
+                    <a href={`/glitches/${g.slug}/`}>{g.name}</a> <StatusBadge status={g.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {started.length > 0 && (
+              <>
+                <h3>Started working in this version</h3>
+                <ul>
+                  {started.map((g) => (
+                    <li>
+                      <a href={`/glitches/${g.slug}/`}>{g.name}</a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p class="meta">
+              {tested.length} {tested.length === 1 ? "glitch" : "glitches"} tested on this version.
+            </p>
+          </section>
+        );
+      })
+    }
+  </div>
+</Base>
