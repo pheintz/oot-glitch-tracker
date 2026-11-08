@@ -20,6 +20,8 @@ Limit values come from provider docs checked on 2026-11-07. The numbers and sour
 | 7 | Oracle Cloud Always Free ARM fallback host | Always Free A1 is now **2 OCPU / 12 GB**, and idle instances can be reclaimed (p95 CPU, network and memory all < 20% over 7 days) | Treat Oracle as a cold standby, not a primary. Open question 5 still decides the host | Phase 3 |
 | 8 | Gemini free tier as LLM fallback | Free-tier limits are shown only in the AI Studio dashboard, free-tier prompts are used to improve Google's products, and model IDs change often (`gemini-2.5-flash` is rerouted from 2026-12-01) | Keep the model ID in config, not code. Inputs are public posts and transcripts, so the training clause is probably fine, but the owner should confirm | Phase 3 |
 | 9 | `/review` and `/api/*` behind Access on a Cloudflare-proxied `review.<domain>` | `soh.tools` DNS is on Google Cloud DNS, not Cloudflare, and the owner chose to keep it there, so the Worker lives on `workers.dev`. Turning on Access for a `workers.dev` host covers the whole hostname, which would also block YouTube, Twitch and Discord from reaching `/hooks/*` | Default to two Workers sharing the same D1/R2 bindings: a public one for hooks, cron, `/submit` and the job API (each route verifies signatures or tokens), and a review one for `/review` and `/api/*` with Access on its whole host. If path-scoped Access apps turn out to work on `workers.dev`, one Worker is enough; check this first in Phase 2. Either way the Worker still checks `Cf-Access-Jwt-Assertion` | Phase 2 |
+| 10 | The bot commits directly only to `content/feed/**` and `content/sources.yml`; evidence arrives with glitch PRs | Feed items must reference evidence files that exist, or the validator rejects `main`. Feed-only approvals have no PR to carry their evidence | The bot also commits `content/evidence/**` directly (new evidence files for feed-only approvals). Glitch files still change only through PRs. Feed entries for attach or new-glitch decisions wait until that PR has merged, so `main` never references evidence that isn't there. CI's bot path guard allows feed, evidence and sources.yml | Phase 2 (done) |
+| 11 | Phase 2 checklist includes an R2 bucket | Nothing in Phase 2 stores files, and enabling R2 asks for a payment method on the Cloudflare account | The R2 binding is left out until thumbnails and transcripts arrive (Phases 3 and 5) | Phase 3 |
 
 ## Owner decisions
 
@@ -76,6 +78,28 @@ Still open: 3 (Discord servers and channels), 4 (starting tracked sources), 5 (a
   the name, so the alias search is a real test.
 - **Search index scope:** Pagefind indexes `glitches/*/index.html` only. With zero glitches it would
   otherwise index every page (or fail), so in that case the index is skipped.
+
+## Choices made where the doc is silent (Phase 2)
+
+- **Two Workers** (`ogt-hooks` public, `ogt-review` behind Access) sharing one D1, per #9.
+- **One cron dispatcher** per #1: every 15 min (publish batch, draft PR status), hourly (sources
+  sync from `content/sources.yml`, YouTube backup poll, WebSub renewal for new or expiring leases),
+  nightly (sources sync, WebSub renewal). The last run's outcome is in D1 `kv` `cron:last`.
+- **Discord submissions skip the keyword pre-filter.** They're deliberate, so they go to the inbox,
+  and a filtered item that someone submits moves to the inbox. Discord messages keep at most 500
+  characters in D1 (private) and 280 in published evidence.
+- **`OWNER_EMAILS` is a Worker secret**, not a var: the Worker config is committed to a public repo.
+- **Reading glitches:** the review app's attach search reads the public site's `/api/glitches.json`
+  (at most one deploy behind `main`), and the editor reads glitch files from
+  `raw.githubusercontent.com`, so no GitHub token is needed to read.
+- **Validation in the Worker** uses the generated Zod schemas plus the evidence title/excerpt rule.
+  ajv can't run in Workers (no `eval`), so a root test (`tests/edge-content.test.ts`) runs the
+  publisher's serializers through the canonical ajv validator.
+- **Fixtures for external APIs** (YouTube, GitHub, Discord) are hand-written from the documented
+  response shapes for now. `scripts/record-fixtures` (owner-run, needs keys) is still to do.
+- **Ranking:** until extraction exists (Phase 3) `score` is null, and the inbox sorts newest first.
+  Author trust already moves ±0.05 per approve or deny, clamped to 0.1–1.0.
+- **Undoing a decision** is allowed until it's published. Trust changes aren't reverted on undo.
 
 ## Deferred
 

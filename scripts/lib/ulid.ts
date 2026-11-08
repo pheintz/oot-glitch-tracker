@@ -1,10 +1,12 @@
-import { randomBytes } from "node:crypto";
-
 /** Crockford base32, as used by ULID (no I, L, O, U). */
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-export const ID_PREFIXES = ["gl", "ev"] as const;
+/** Content IDs (gl_, ev_) plus the edge's working-state IDs (raw items, decisions, drafts, ...). */
+export const ID_PREFIXES = ["gl", "ev", "ri", "fd", "dr", "au"] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
+
+/** Web Crypto, so this runs unchanged in Node and in Cloudflare Workers. */
+const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
 /** 26-char ULID: 10 chars of millisecond time + 16 chars (80 bits) of randomness. */
 export function ulid(now: number = Date.now(), random: Uint8Array = randomBytes(10)): string {

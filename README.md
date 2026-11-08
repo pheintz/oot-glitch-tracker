@@ -12,8 +12,9 @@ Design: [docs/design.md](docs/design.md). Where verified provider limits differ 
 
 ## Status
 
-Phases 0 (foundation) and 1 (the public site, live at https://remake.soh.tools) are done. No
-glitches are published yet. The Cloudflare Worker and the always-on worker are not built yet.
+Phases 0 (foundation) and 1 (the public site, live at https://remake.soh.tools) are done. Phase 2
+(Cloudflare Workers: intake, review app, publisher) is built and tested, and waits on account
+setup to deploy ([docs/phase2-setup.md](docs/phase2-setup.md)). No glitches are published yet.
 
 ## Layout
 

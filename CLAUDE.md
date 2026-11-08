@@ -30,7 +30,13 @@ when unsure.
 - [x] **Phase 1: Public site** (`site/`). Done 2026-11-08: commit `0489b42` was live on
   https://remake.soh.tools 59 s after the push, and searching the alias `pipeline check` found the
   glitch.
-- [ ] Phase 2: Edge, feed and review (`edge/`)
+- [ ] **Phase 2: Edge, feed and review** (`edge/`). Code complete and tested locally: 55 workerd
+  tests plus a browser check of the review app against a local D1. Not deployed: it waits on the
+  owner's setup (`docs/phase2-setup.md`: Cloudflare, Access, GitHub App, Discord, secrets), then
+  the acceptance test (tracked test channel upload in the inbox within 5 min, approval in Latest
+  within 30 min, Discord /submit in the inbox). Placeholders to replace once the owner sends values:
+  `database_id` and `HOOKS_BASE_URL` in both `edge/wrangler.*.jsonc`, `ACCESS_TEAM_DOMAIN` and
+  `ACCESS_AUD` in `wrangler.review.jsonc`.
 - [ ] Phase 3: Always-on worker and extraction (`worker/`)
 - [ ] Phase 4: More sources
 - [ ] Phase 5: Hardening
@@ -41,7 +47,8 @@ when unsure.
 |---|---|
 | GitHub repo | `pheintz/oot-glitch-tracker`, **public** |
 | Public site | `https://remake.soh.tools` (GitHub Pages; `site: "https://remake.soh.tools"`, `base: "/"`) |
-| Review feed, `/api/*`, webhooks | Cloudflare Worker(s) on `*.workers.dev`, with Access on the review host |
+| Webhooks + cron | Worker `ogt-hooks` on `*.workers.dev` (public; every route checks a signature) |
+| Review app + `/api/*` | Worker `ogt-review` on `*.workers.dev`, behind Cloudflare Access (and the Worker checks the JWT) |
 | DNS | `soh.tools` stays on its current Google Cloud DNS. Only a `remake` CNAME → `pheintz.github.io` gets added |
 
 Twitch embed `parent=` values are `remake.soh.tools` plus the review Worker's `workers.dev` host.
@@ -63,6 +70,11 @@ npm run site:build                # gen Zod → astro build → Pagefind, output
 npm run check -w site             # astro check (TypeScript 6 in site/, TS 7 at the root)
 npm run test:e2e -w site          # Playwright smoke tests against the built site
 # Smoke tests with full coverage: build and test with OGT_CONTENT_DIR=tests/fixtures/content
+
+npm test -w edge                  # Workers tests in workerd with a local D1 (no live APIs)
+npm run typecheck -w edge         # Workers + review app
+npm run dev:review -w edge        # local review app on :8787 (needs edge/.dev.vars DEV_BYPASS_ACCESS=true
+                                  # and `npx wrangler d1 migrations apply ogt --local -c wrangler.review.jsonc`)
 
 cd worker && .venv/Scripts/python -m pytest      # same fixtures through Python jsonschema
 cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
@@ -123,6 +135,22 @@ The owner records fixtures manually with `scripts/record-fixtures` (to be writte
   it's skipped, and `/search/` says there's nothing to search.
 - Astro 7 allows only one `astro preview` per project. Stop any other preview before
   running Playwright.
+
+**Edge (`edge/`)**
+- Two Workers share one D1: `src/hooks.ts` (WebSub, Discord interactions, cron) and `src/review.ts`
+  (review app + `/api`). Free plan: 5 cron triggers per account, so `src/cron.ts` dispatches all jobs
+  from one 15-minute trigger plus one nightly trigger.
+- Every connector normalizes to `schema/raw-item.schema.json` and calls `ingest()` (`src/lib/items.ts`),
+  which applies the pre-filter and mute rules and dedupes by `external_id`.
+- Every external client takes a `fetch` argument; tests pass fakes (`test/helpers.ts` has an
+  in-memory GitHub). Never call live APIs from tests.
+- The publisher (`src/lib/publish.ts`) commits directly only to content/feed, content/evidence and
+  content/sources.yml (CI's `bot-paths` job enforces this). Glitch changes always go through PRs.
+- Workers can't run ajv (no eval). Validate with the generated Zod (`npm run gen -w edge`), and keep
+  `tests/edge-content.test.ts` (ajv on the publisher's output) passing.
+- Review app (`review-app/`): plain TypeScript, DOM built with `textContent` only, served under a strict
+  CSP. Never use `innerHTML` with data.
+- Secrets: `edge/.env.example`. `OWNER_EMAILS` is a secret because the Worker configs are public.
 
 **Untrusted input:** transcripts and posts go to the LLM only as delimited data. Extraction output
 is schema-validated and never executed or used to pick tools.

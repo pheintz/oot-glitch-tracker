@@ -29,3 +29,8 @@ Thumbs.db
 site/src/generated/
 site/test-results/
 site/playwright-report/
+
+# Edge build output and generated code
+edge/src/generated/
+edge/review-app/dist/
+edge/.wrangler/

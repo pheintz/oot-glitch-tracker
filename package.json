@@ -10,8 +10,8 @@
     "validate": "tsx scripts/validate-content.ts",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "typecheck": "tsx scripts/gen-edge.ts && tsc --noEmit",
+    "test": "tsx scripts/gen-edge.ts && vitest run",
     "id": "tsx scripts/new-id.ts",
     "check": "npm run validate && npm run lint && npm run typecheck && npm test",
     "site:build": "npm run build -w site",
@@ -28,6 +28,7 @@
     "yaml": "^2.9.1"
   },
   "workspaces": [
-    "site"
+    "site",
+    "edge"
   ]
 }

@@ -1,0 +1,32 @@
+// Public Worker: webhooks (YouTube WebSub, Discord interactions), cron jobs, and later /submit and
+// the always-on worker's job API. Every route here checks a signature or token itself.
+// The review app and /api/* live in a separate Worker behind Cloudflare Access
+// (wrangler.review.jsonc; docs/design-deltas.md #9).
+{
+  "name": "ogt-hooks",
+  "main": "src/hooks.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // Workers Free allows 5 cron triggers per account, so there is one 15-minute dispatcher plus one
+  // nightly trigger (docs/design-deltas.md #1). Cron times are UTC.
+  "triggers": { "crons": ["*/15 * * * *", "17 5 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ogt",
+      // Set from `wrangler d1 create ogt` (docs/phase2-setup.md). Not a secret.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // R2 (thumbnails, transcripts) is added in Phase 3/5; nothing in Phase 2 stores files
+  // (docs/design-deltas.md #11).
+  "vars": {
+    "SITE_URL": "https://remake.soh.tools",
+    "GITHUB_REPO": "pheintz/oot-glitch-tracker",
+    // https://ogt-hooks.<your-subdomain>.workers.dev (docs/phase2-setup.md)
+    "HOOKS_BASE_URL": "https://ogt-hooks.example.workers.dev"
+    // OWNER_EMAILS is a secret, not a var: this file is public.
+  },
+  "observability": { "enabled": true }
+}

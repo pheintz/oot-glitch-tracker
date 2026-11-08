@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Review · OoT Remake Glitch Tracker</title>
+    <link rel="stylesheet" href="/review/app.css" />
+    <script type="module" src="/review/app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">OoT Remake <span>Review</span></div>
+      <nav id="tabs" aria-label="Tabs"></nav>
+      <div id="stats" class="stats" aria-live="polite"></div>
+      <button type="button" id="help-btn" class="ghost" title="Keyboard shortcuts (?)">?</button>
+    </header>
+
+    <form id="filters" class="filters" aria-label="Filters">
+      <label>Search <input type="search" name="q" placeholder="title, author, URL" /></label>
+      <label>Source
+        <select name="source">
+          <option value="">Any</option>
+          <option value="youtube">YouTube</option>
+          <option value="discord">Discord</option>
+          <option value="submit">Submitted link</option>
+          <option value="twitch">Twitch</option>
+          <option value="bluesky">Bluesky</option>
+          <option value="reddit">Reddit</option>
+          <option value="src">speedrun.com</option>
+        </select>
+      </label>
+      <label>From <input type="date" name="from" /></label>
+      <label>To <input type="date" name="to" /></label>
+      <label class="check"><input type="checkbox" name="tracked" value="1" /> Tracked sources only</label>
+      <button type="button" id="purge-filtered" class="ghost" hidden>Deny all filtered older than 7 days</button>
+    </form>
+
+    <div id="bulkbar" class="bulkbar" hidden>
+      <span id="bulk-count"></span>
+      <button type="button" data-bulk="deny">Deny…</button>
+      <button type="button" data-bulk="later">Later</button>
+      <button type="button" data-bulk="clear" class="ghost">Clear selection</button>
+    </div>
+
+    <main id="list" class="list" aria-live="polite"></main>
+    <p class="more"><button type="button" id="more" hidden>Load more</button></p>
+
+    <dialog id="dlg-deny">
+      <form method="dialog">
+        <h2>Deny</h2>
+        <p class="hint">Press a number or click a reason.</p>
+        <div id="deny-reasons" class="reasons"></div>
+        <p><button type="submit" value="cancel" class="ghost">Cancel</button></p>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-blurb">
+      <form method="dialog">
+        <h2>Approve with a blurb</h2>
+        <label>Shown under the item in Latest (optional, 500 characters max)
+          <textarea name="blurb" rows="3" maxlength="500"></textarea>
+        </label>
+        <p class="actions"><button type="submit" value="cancel" class="ghost">Cancel</button><button type="submit" value="ok">Approve</button></p>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-attach" class="wide">
+      <form method="dialog">
+        <h2>Attach to a glitch</h2>
+        <input type="search" name="q" placeholder="Search glitches by name or alias" autocomplete="off" />
+        <ul id="attach-results" class="results"></ul>
+        <p class="hint">Enter attaches the highlighted glitch (approves the item and opens a pull request). "Edit" changes the glitch itself.</p>
+        <p class="actions"><button type="submit" value="cancel" class="ghost">Cancel</button></p>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-editor" class="wide">
+      <form id="editor" method="dialog">
+        <h2 id="editor-title">New glitch</h2>
+        <p id="editor-error" class="error" hidden></p>
+        <div class="grid">
+          <label>Name <input name="name" required maxlength="120" /></label>
+          <label>Slug <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" /></label>
+          <label class="span2">Summary <input name="summary" required maxlength="500" /></label>
+          <label>Aliases (comma-separated) <input name="aliases" /></label>
+          <label>Requirements (comma-separated slugs) <input name="requirements" placeholder="deku-stick" /></label>
+          <label>Category
+            <select name="category">
+              <option>clip</option><option>skip</option><option>dupe</option><option>warp</option>
+              <option>softlock</option><option>visual</option><option>crash</option><option>other</option>
+            </select>
+          </label>
+          <label>Status
+            <select name="status">
+              <option value="rumored">Rumored</option>
+              <option value="reproduced">Reproduced</option>
+              <option value="setup_known">Setup known</option>
+              <option value="rta_viable">RTA viable</option>
+              <option value="patched">Patched</option>
+              <option value="debunked">Debunked</option>
+            </select>
+          </label>
+          <label>Age
+            <select name="age"><option value="both">Child or adult</option><option value="child">Child</option><option value="adult">Adult</option></select>
+          </label>
+          <label class="check"><input type="checkbox" name="rta_viable" /> Usable in RTA</label>
+          <label class="span2">Setup (numbered steps, one per line)
+            <textarea name="setup" rows="5"></textarea>
+          </label>
+          <label class="span2">Versions tested, one per line: <code>1.0.0 works 2026-11-07</code> or <code>1.0.1 fails 2026-11-20</code>
+            <textarea name="versions" rows="3"></textarea>
+          </label>
+          <label>Patched in (version, if patched) <input name="patched_in" placeholder="1.0.1" /></label>
+          <label>First seen (UTC) <input name="first_seen" placeholder="2026-11-07T03:12:00Z" /></label>
+          <label>Discovered by (name) <input name="discoverer" /></label>
+          <label>Discoverer link <input name="discoverer_url" type="url" placeholder="https://" /></label>
+        </div>
+        <p class="actions">
+          <button type="submit" value="cancel" class="ghost">Cancel</button>
+          <button type="button" id="editor-save" class="ghost">Save draft</button>
+          <button type="button" id="editor-publish">Open pull request</button>
+        </p>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-help">
+      <form method="dialog">
+        <h2>Keyboard shortcuts</h2>
+        <dl class="keys">
+          <dt>j / k</dt><dd>Next / previous item</dd>
+          <dt>a</dt><dd>Approve (to Latest)</dd>
+          <dt>A</dt><dd>Approve with a blurb</dd>
+          <dt>g</dt><dd>Approve and attach to a glitch</dd>
+          <dt>n</dt><dd>New glitch from this item</dd>
+          <dt>d</dt><dd>Deny (then 1–5 for the reason)</dd>
+          <dt>l</dt><dd>Later (back in 24 h)</dd>
+          <dt>u</dt><dd>Undo: back to the inbox</dd>
+          <dt>o</dt><dd>Open the source</dd>
+          <dt>t / m</dt><dd>Trust / mute the author</dd>
+          <dt>x</dt><dd>Select for bulk actions</dd>
+          <dt>1–6</dt><dd>Switch tab (when no dialog is open)</dd>
+          <dt>/</dt><dd>Search</dd>
+        </dl>
+        <p><button type="submit" value="close">Close</button></p>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -36,6 +36,47 @@ jobs:
       - name: Test (fixtures, content rules, config)
         run: npm test
 
+  edge:
+    name: edge (Workers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Typecheck (Workers + review app)
+        run: npm run typecheck -w edge
+      - name: Test in workerd with a local D1 (no live APIs)
+        run: npm test -w edge
+
+  bot-paths:
+    # The publisher GitHub App may push to main directly, but only under content/feed/**,
+    # content/evidence/** and content/sources.yml (docs/design.md, "Security rules";
+    # docs/design-deltas.md #10). Everything else it changes goes through a pull request.
+    name: publisher bot paths
+    if: github.event_name == 'push' && vars.PUBLISHER_BOT_LOGIN != '' && github.actor == vars.PUBLISHER_BOT_LOGIN
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Only allowed paths changed
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          bad=$(git diff --name-only "$BEFORE" "$AFTER" | grep -vE '^content/(feed|evidence)/[^/]+\.yml$|^content/sources\.yml$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::The publisher bot changed files it may not push directly:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "OK: only content/feed, content/evidence and content/sources.yml changed."
+
   site:
     name: site (Astro)
     runs-on: ubuntu-latest

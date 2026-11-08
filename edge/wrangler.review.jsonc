@@ -1,0 +1,32 @@
+// Private Worker: the review app (/review/) and the feed API (/api/*). Cloudflare Access protects
+// the whole workers.dev host, and the Worker also verifies the Access JWT, so a misconfigured Access
+// rule fails closed (docs/design.md, "Security rules").
+{
+  "name": "ogt-review",
+  "main": "src/review.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "review-app/dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ogt",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "https://remake.soh.tools",
+    "GITHUB_REPO": "pheintz/oot-glitch-tracker",
+    "HOOKS_BASE_URL": "https://ogt-hooks.example.workers.dev",
+    // OWNER_EMAILS is a secret, not a var: this file is public.
+    // From the Access application (docs/phase2-setup.md)
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+  "observability": { "enabled": true }
+}
