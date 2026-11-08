@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { APIRoute, GetStaticPaths } from "astro";
+import { SCHEMA_DIR } from "../../lib/paths.ts";
 
 /** Publishes schema/*.schema.json at /schema/, so each schema's $id resolves. */
-const dir = () => join(__REPO_ROOT__, "schema");
+const dir = () => SCHEMA_DIR;
 
 export const getStaticPaths = (() =>
   readdirSync(dir())

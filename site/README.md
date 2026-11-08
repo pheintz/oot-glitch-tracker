@@ -22,7 +22,10 @@ Static Astro 7 site built from `../content/`, deployed to GitHub Pages at
   text into blocks rendered without `set:html`. `src/lib/embed.ts` gets YouTube and Twitch embed
   info from evidence URLs.
 - `../scripts/lib/history.ts` builds each glitch's timeline from git history.
-- Pagefind indexes only glitch pages (`data-pagefind-body`), after `astro build`.
+- `scripts/search-index.mjs` runs Pagefind after `astro build`, over glitch pages only. With no
+  glitches it skips the index, and `/search/` says there's nothing to search.
+- `OGT_CONTENT_DIR` (relative to the repo root) builds from other content. CI uses
+  `tests/fixtures/content` for the smoke tests.
 
 ## Commands (from the repo root)
 
@@ -31,6 +34,12 @@ npm run site:dev               # http://localhost:4321 (search index isn't built
 npm run site:build             # site/dist with the Pagefind index
 npm run check -w site          # astro check
 npm run test:e2e -w site       # Playwright smoke tests (build first; stop any other astro preview)
+```
+
+Full smoke coverage uses the fixture content (bash):
+
+```bash
+OGT_CONTENT_DIR=tests/fixtures/content npm run site:build && OGT_CONTENT_DIR=tests/fixtures/content npm run test:e2e -w site
 ```
 
 The first local Playwright run needs `npx playwright install chromium` (run inside `site/`).

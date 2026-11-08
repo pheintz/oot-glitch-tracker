@@ -1,4 +1,4 @@
-# PLACEHOLDER: see content/glitches/sample-glitch.yml.
+# TEST FIXTURE (not published): see tests/fixtures/content/glitches/sample-glitch.yml.
 id: ev_01M6WJQ7YHQCFXTT0RXYJXNC5W
 kind: other
 url: https://example.com/sample-evidence

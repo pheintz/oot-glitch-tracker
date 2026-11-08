@@ -7,7 +7,7 @@
  */
 
 import { defineCollection } from "astro:content";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import type { Loader } from "astro/loaders";
 import { type Report, validateContent } from "../../scripts/lib/content.ts";
 import { loadSchemas } from "../../scripts/lib/schemas.ts";
@@ -17,9 +17,7 @@ import {
   glitchSchema,
   versionsItemSchema,
 } from "./generated/schemas.ts";
-
-const CONTENT_DIR = join(__REPO_ROOT__, "content");
-const SCHEMA_DIR = join(__REPO_ROOT__, "schema");
+import { CONTENT_DIR, SCHEMA_DIR } from "./lib/paths.ts";
 
 type Kind = keyof Report["data"];
 

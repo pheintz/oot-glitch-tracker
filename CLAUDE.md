@@ -27,9 +27,9 @@ when unsure.
 - [x] **Phase 0: Foundation.** Schemas + fixtures, content validator, validate-pr workflow,
   `config/limits.{ts,py}`. Done: CI green on the first push to `pheintz/oot-glitch-tracker`
   (2026-11-07).
-- [ ] **Phase 1: Public site** (`site/`). Built, tested locally (vitest, astro check, Playwright
-  smoke). Not yet live: needs Pages enabled with the `remake.soh.tools` domain and the DNS record,
-  then the acceptance test (push a glitch, see it live within 10 min, find it by alias).
+- [x] **Phase 1: Public site** (`site/`). Done 2026-11-08: commit `0489b42` was live on
+  https://remake.soh.tools 59 s after the push, and searching the alias `pipeline check` found the
+  glitch.
 - [ ] Phase 2: Edge, feed and review (`edge/`)
 - [ ] Phase 3: Always-on worker and extraction (`worker/`)
 - [ ] Phase 4: More sources
@@ -62,6 +62,7 @@ npm run site:dev                  # Astro dev server (no search index in dev)
 npm run site:build                # gen Zod → astro build → Pagefind, output site/dist
 npm run check -w site             # astro check (TypeScript 6 in site/, TS 7 at the root)
 npm run test:e2e -w site          # Playwright smoke tests against the built site
+# Smoke tests with full coverage: build and test with OGT_CONTENT_DIR=tests/fixtures/content
 
 cd worker && .venv/Scripts/python -m pytest      # same fixtures through Python jsonschema
 cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
@@ -83,8 +84,9 @@ cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
   source for it.
 - Glitch files are changed only through PRs. The publisher bot may push directly only to
   `content/feed/**` and `content/sources.yml`.
-- `content/glitches/sample-glitch.yml` and its evidence file are placeholders. Delete them when
-  the first real glitch lands, and before the site goes public.
+- `content/` holds only real, reviewed data. Test data lives in `tests/fixtures/content/`, which is
+  never published: the content tests copy it, and CI builds the site from it for the smoke tests
+  (`OGT_CONTENT_DIR=tests/fixtures/content`).
 
 **Schemas (`schema/`)**
 - These are the single definition for the Worker, the Python worker and the site. When you change
@@ -117,6 +119,8 @@ The owner records fixtures manually with `scripts/record-fixtures` (to be writte
 - Embeds load only on click (`src/components/Embed.astro`). No third-party requests before that.
 - The status timeline is read from git (`scripts/lib/history.ts`), so CI checkouts need
   `fetch-depth: 0`.
+- The search index covers glitch pages only (`site/scripts/search-index.mjs`). With no glitches
+  it's skipped, and `/search/` says there's nothing to search.
 - Astro 7 allows only one `astro preview` per project. Stop any other preview before
   running Playwright.
 

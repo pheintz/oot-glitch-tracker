@@ -1,0 +1,7 @@
+# TEST FIXTURE (not published).
+- evidence: ev_01M6WJQ7YHQCFXTT0RXYJXNC5W
+  approved_at: 2026-11-07T10:00:00Z
+  glitch: gl_01M6WJQ6WFMHHNAN45NPZH64WZ
+  blurb: Fixture blurb with <b>html</b> that must render as text.
+- evidence: ev_01M6WJQ7YJ01DDNEWW61YCDPQY
+  approved_at: 2026-11-07T11:00:00Z

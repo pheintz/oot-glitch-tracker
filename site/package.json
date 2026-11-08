@@ -5,7 +5,7 @@
   "scripts": {
     "gen": "tsx ../scripts/gen-zod.ts",
     "dev": "npm run gen && astro dev",
-    "build": "npm run gen && astro build && pagefind --site dist",
+    "build": "npm run gen && astro build && node scripts/search-index.mjs",
     "preview": "astro preview",
     "check": "npm run gen && astro check",
     "test:e2e": "playwright test"

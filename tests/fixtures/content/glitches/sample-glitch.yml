@@ -1,6 +1,6 @@
-# PLACEHOLDER: proves the content pipeline end to end (Phase 0 acceptance).
-# Delete this file and evidence/ev_01M6WJQ7YHQCFXTT0RXYJXNC5W.yml once the
-# first real glitch lands, and before the Phase 1 site goes public.
+# TEST FIXTURE (not published). Used by tests/content.test.ts and the Playwright smoke
+# tests (built with OGT_CONTENT_DIR=tests/fixtures/content). The alias "pipeline check"
+# deliberately isn't in the name, so the search test really matches by alias.
 id: gl_01M6WJQ6WFMHHNAN45NPZH64WZ
 slug: sample-glitch
 name: Sample Glitch (placeholder)

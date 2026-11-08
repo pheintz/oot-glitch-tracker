@@ -6,7 +6,9 @@ import SetupSteps from "../../components/SetupSteps.astro";
 import StatusBadge from "../../components/StatusBadge.astro";
 import type { Glitch } from "../../generated/schemas.ts";
 import Base from "../../layouts/Base.astro";
+import { join } from "node:path";
 import { evidenceFor, siteData, worksOn } from "../../lib/data.ts";
+import { CONTENT_DIR, REPO_ROOT, repoRelative } from "../../lib/paths.ts";
 import { AGE, CATEGORY, formatDate, REPO_URL, STATUS } from "../../lib/labels.ts";
 
 export const getStaticPaths = (async () => {
@@ -22,7 +24,7 @@ const data = await siteData();
 const evidence = evidenceFor(data, g);
 const related = (g.related ?? []).flatMap((id) => data.glitchById.get(id) ?? []);
 const versionsNewestFirst = [...data.versions].reverse();
-const history = glitchHistory(__REPO_ROOT__, `content/glitches/${g.slug}.yml`).reverse();
+const history = glitchHistory(REPO_ROOT, repoRelative(join(CONTENT_DIR, "glitches", `${g.slug}.yml`))).reverse();
 const latest = data.latest?.version;
 
 const statusLabel = (s: string) => STATUS[s as Glitch["status"]]?.label ?? s;

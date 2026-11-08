@@ -51,13 +51,19 @@ jobs:
       - run: npm ci
       - name: Typecheck (astro check)
         run: npm run check -w site
-      - name: Build (content validation, pages, Pagefind index)
+      - name: Build from the real content/ (what build-deploy will publish)
         run: npm run build -w site
+      - name: Build from test fixtures for the smoke tests
+        run: npm run build -w site
+        env:
+          OGT_CONTENT_DIR: tests/fixtures/content
       - name: Install Chromium for Playwright
         working-directory: site
         run: npx playwright install --with-deps chromium
-      - name: Smoke test (home, glitch page, search by alias, internal links)
+      - name: Smoke test (home, glitch page, search by alias, escaping, embeds, internal links)
         run: npm run test:e2e -w site
+        env:
+          OGT_CONTENT_DIR: tests/fixtures/content
 
   python:
     name: always-on worker (Python)

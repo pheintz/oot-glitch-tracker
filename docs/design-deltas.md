@@ -61,7 +61,7 @@ Still open: 3 (Discord servers and channels), 4 (starting tracked sources), 5 (a
   `git log --follow` + `git show`) instead of parsing `git log -p` diff lines, so reformatting
   produces no false events.
 - **Extra route `/search/`:** the Pagefind UI page, linked in the nav. Only glitch pages are
-  indexed (`data-pagefind-body`), with filters for status and category. It uses Pagefind's
+  indexed, with filters for status and category. It uses Pagefind's
   Default UI, which 1.6 still supports; its newer Component UI is an option later.
 - **Paging:** the home page shows the newest 30 items; `/latest/2/` onward has the rest.
 - **`/submit/`:** shows a GitHub-issue fallback until `PUBLIC_SUBMIT_URL` and
@@ -69,8 +69,13 @@ Still open: 3 (Discord servers and channels), 4 (starting tracked sources), 5 (a
 - **Corrections and removals:** go through GitHub issues on the public repo (prefilled links
   on every glitch page and on `/about/`). No email address is published.
 - **Also published:** `/schema/*.schema.json`, so schema `$id`s resolve.
-- **Placeholder alias:** the sample glitch's alias changed to `pipeline check`, so the smoke test's
-  alias search doesn't also match the name.
+- **Test content:** the Phase 0 placeholder glitch moved to `tests/fixtures/content/` (never
+  published), along with a fixture video and feed file. CI builds the site from it
+  (`OGT_CONTENT_DIR`) for the smoke tests, so they always cover a glitch page, alias search,
+  escaping and embeds, even while the real `content/` is empty. Its alias `pipeline check` isn't in
+  the name, so the alias search is a real test.
+- **Search index scope:** Pagefind indexes `glitches/*/index.html` only. With zero glitches it would
+  otherwise index every page (or fail), so in that case the index is skipped.
 
 ## Deferred
 

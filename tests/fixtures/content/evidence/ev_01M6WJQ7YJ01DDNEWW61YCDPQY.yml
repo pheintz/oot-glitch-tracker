@@ -1,0 +1,9 @@
+# TEST FIXTURE (not published): exercises the YouTube click-to-load embed in the smoke tests.
+id: ev_01M6WJQ7YJ01DDNEWW61YCDPQY
+kind: youtube
+url: https://www.youtube.com/watch?v=AAAAAAAAAAA&t=83s
+title: Fixture video
+author: {name: FixtureRunner, url: https://youtube.com/@example}
+published_at: 2026-11-07T01:00:00Z
+timestamp_s: 83
+game_version: "1.0.0"

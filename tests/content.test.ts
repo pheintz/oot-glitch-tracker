@@ -6,6 +6,8 @@ import { compareVersions, validateContent } from "../scripts/lib/content.ts";
 import { loadSchemas, REPO_ROOT } from "../scripts/lib/schemas.ts";
 
 const schemas = loadSchemas();
+/** Test-only content (never published); the real content/ starts empty. */
+const FIXTURE_CONTENT = join(REPO_ROOT, "tests", "fixtures", "content");
 const GLITCH = "glitches/sample-glitch.yml";
 const EVIDENCE_ID = "ev_01M6WJQ7YHQCFXTT0RXYJXNC5W";
 const GLITCH_ID = "gl_01M6WJQ6WFMHHNAN45NPZH64WZ";
@@ -25,7 +27,7 @@ const messages = (issues: { message: string }[]) => issues.map((i) => i.message)
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "ogt-content-"));
-  cpSync(join(REPO_ROOT, "content"), dir, { recursive: true });
+  cpSync(FIXTURE_CONTENT, dir, { recursive: true });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -33,6 +35,12 @@ describe("repo content", () => {
   it("validates with no errors", () => {
     const report = validateContent(join(REPO_ROOT, "content"), schemas);
     expect(report.errors).toEqual([]);
+  });
+
+  it("test fixture content validates with no errors or warnings", () => {
+    const report = validateContent(FIXTURE_CONTENT, schemas);
+    expect(report.errors).toEqual([]);
+    expect(report.warnings).toEqual([]);
   });
 });
 
@@ -163,12 +171,12 @@ describe("cross-file rules", () => {
     it("orphan evidence", () => {
       cpSync(
         file(`evidence/${EVIDENCE_ID}.yml`),
-        file("evidence/ev_01M6WJQ7YJ01DDNEWW61YCDPQY.yml"),
+        file("evidence/ev_01M6WJQ7YJM29239P8N7XSSB56.yml"),
       );
       edit(
-        "evidence/ev_01M6WJQ7YJ01DDNEWW61YCDPQY.yml",
+        "evidence/ev_01M6WJQ7YJM29239P8N7XSSB56.yml",
         `id: ${EVIDENCE_ID}`,
-        "id: ev_01M6WJQ7YJ01DDNEWW61YCDPQY",
+        "id: ev_01M6WJQ7YJM29239P8N7XSSB56",
       );
       expect(messages(run().warnings)).toMatch(/not referenced/);
     });

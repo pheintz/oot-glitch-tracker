@@ -4,7 +4,7 @@ Tracks glitches in the **2026 Ocarina of Time remake for Nintendo Switch 2** (re
 as they're found, reproduced and patched. It does **not** cover the classic N64/3DS game, except as
 cross-references.
 
-Site (once Phase 1 ships): <https://remake.soh.tools>
+Site: <https://remake.soh.tools>
 
 Bots turn new videos and posts into draft entries; a human approves every public change.
 Design: [docs/design.md](docs/design.md). Where verified provider limits differ from the design:
@@ -12,8 +12,8 @@ Design: [docs/design.md](docs/design.md). Where verified provider limits differ 
 
 ## Status
 
-Phase 0 (foundation) is done. Phase 1 (the public Astro site) is built and tested, and waits on the
-Pages and DNS setup to go live. The Cloudflare Worker and the always-on worker are not built yet.
+Phases 0 (foundation) and 1 (the public site, live at https://remake.soh.tools) are done. No
+glitches are published yet. The Cloudflare Worker and the always-on worker are not built yet.
 
 ## Layout
 
