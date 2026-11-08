@@ -1,0 +1,22 @@
+{
+  "is_glitch_content": true,
+  "relevance": 0.92,
+  "glitches": [
+    {
+      "name": "Deku Stick Clip",
+      "aliases": ["stick clip"],
+      "summary": "Clip through a thin wall in Kokiri Forest by swinging a Deku Stick at an angle.",
+      "category": "clip",
+      "setup_steps": [
+        "Stand against the wall left of the shop door.",
+        "Angle slightly right and swing."
+      ],
+      "requirements": ["deku-stick"],
+      "age": "child",
+      "game_version": "1.0.0",
+      "timestamp_s": 83,
+      "claims_discovery": true,
+      "confidence": 0.8
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remake.soh.tools/schema/evidence.schema.json",
+  "title": "Evidence",
+  "description": "A link to a video, clip or post that shows a glitch. Lives at content/evidence/<id>.yml. Stores metadata and links only, never rehosted media or full message logs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "url", "author", "published_at"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/evidenceId" },
+    "kind": { "$ref": "common.schema.json#/$defs/evidenceKind" },
+    "url": { "$ref": "common.schema.json#/$defs/httpUrl" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "excerpt": {
+      "description": "Short quote for posts without a title (Discord, Bluesky). Never the full message.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280
+    },
+    "author": { "$ref": "common.schema.json#/$defs/person" },
+    "published_at": { "$ref": "common.schema.json#/$defs/utcDateTime" },
+    "timestamp_s": {
+      "description": "Where the glitch appears in the video, if known.",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "game_version": {
+      "description": "Stated or inferred game version; null if unknown.",
+      "$ref": "common.schema.json#/$defs/versionOrNull"
+    },
+    "archive_url": {
+      "type": ["string", "null"],
+      "format": "uri",
+      "pattern": "^https://web\\.archive\\.org/"
+    },
+    "thumbnail": {
+      "description": "R2 object path, e.g. r2://thumbs/<id>.jpg.",
+      "type": ["string", "null"],
+      "pattern": "^r2://[a-z0-9-]+/.+$"
+    }
+  },
+  "allOf": [
+    {
+      "description": "Posts have no title, so they need an excerpt.",
+      "if": {
+        "properties": { "kind": { "enum": ["discord", "bluesky"] } },
+        "required": ["kind"]
+      },
+      "then": { "required": ["excerpt"] },
+      "else": { "required": ["title"] }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Node
+node_modules/
+dist/
+.astro/
+coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Secrets: names live in .env.example files, values never get committed
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+
+# Local scratch
+*.log
+.DS_Store
+Thumbs.db

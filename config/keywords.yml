@@ -1,0 +1,40 @@
+# STARTER LISTS, owner to confirm. The tracker covers the 2026 Ocarina of Time remake for
+# Nintendo Switch 2 only. The classic N64/3DS game is out of scope except as a cross-reference.
+# Most glitch videos on YouTube are for the classic game and use the same glitch names,
+# so the remake markers matter more than the glitch words.
+
+# Pre-filter: an item from an untracked author must match at least one remake marker
+# (case-insensitive) or it goes to the Filtered tab.
+remake_markers:
+  - remake
+  - switch 2
+  - "#oot2026"   # placeholder; replace with the community's actual tag if there is one
+
+# Glitch words: raise extraction priority, and pick which transcript chunks go to the LLM.
+glitch_terms:
+  - glitch
+  - clip
+  - skip
+  - sequence break
+  - wrong warp
+  - dupe
+  - softlock
+  - oob
+  - out of bounds
+  - patched
+
+# Classic-game markers: tag only, never drop on their own. Comparison videos
+# ("N64 vs remake") match both lists and stay in the feed with a "mentions classic" tag.
+classic_markers:
+  - n64
+  - 3ds
+  - oot3d
+  - virtual console
+  - ship of harkinian
+
+# YouTube discovery (search.list). At most 4 per run (docs/design.md, "Ingestion").
+discovery_queries:
+  - ocarina of time remake glitch
+  - ocarina of time switch 2 glitch
+  - oot remake skip
+  - ocarina remake speedrun

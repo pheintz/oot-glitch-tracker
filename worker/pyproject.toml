@@ -1,0 +1,47 @@
+[project]
+name = "oot-glitch-tracker-worker"
+version = "0.0.0"
+description = "Always-on worker: Discord gateway bot, Bluesky Jetstream, transcription, LLM extraction. See docs/design.md."
+requires-python = ">=3.12"
+dependencies = [
+  "jsonschema[format-nongpl]>=4.23",
+  "referencing>=0.35",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "types-PyYAML",
+  "types-jsonschema",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["shared*", "bot*", "ingest*", "media*", "extract*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# ".." puts the repo root on sys.path so `import config.limits` works (config/ is shared with the TS side).
+pythonpath = [".", ".."]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = [".", ".."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["shared", "bot", "ingest", "media", "extract", "tests", "../config/limits.py"]
+mypy_path = ".."
+explicit_package_bases = true

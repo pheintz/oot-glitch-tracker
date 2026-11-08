@@ -1,0 +1,10 @@
+{
+  "source": "bluesky",
+  "external_id": "bsky:at://did:plc:aaaaaaaaaaaaaaaaaaaaaaaa/app.bsky.feed.post/3kaaaaaaaaaa2",
+  "url": "https://bsky.app/profile/did:plc:aaaaaaaaaaaaaaaaaaaaaaaa/post/3kaaaaaaaaaa2",
+  "text": "is anyone else getting a softlock in the remake after the new ledge clip?",
+  "author": { "name": "someone.bsky.social", "source_handle": "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa" },
+  "published_at": "2026-11-07T01:00:00Z",
+  "media": { "kind": "none" },
+  "tracked_source": false
+}

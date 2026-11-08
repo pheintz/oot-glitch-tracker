@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remake.soh.tools/schema/sources.schema.json",
+  "title": "Tracked sources",
+  "description": "content/sources.yml: accounts whose posts skip the remake-keyword pre-filter and, for YouTube, get WebSub push. Mirrored into the D1 sources table.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["kind", "handle"],
+    "properties": {
+      "kind": { "enum": ["youtube", "twitch", "bluesky", "subreddit"] },
+      "handle": {
+        "description": "@handle (YouTube), login (Twitch), handle.bsky.social (Bluesky), or subreddit name without r/.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "channel_id": {
+        "description": "YouTube channel ID, needed for the WebSub topic and the uploads playlist.",
+        "type": "string",
+        "pattern": "^UC[0-9A-Za-z_-]{22}$"
+      },
+      "name": { "type": "string", "maxLength": 100 },
+      "active": { "type": "boolean" },
+      "added": { "$ref": "common.schema.json#/$defs/date" },
+      "note": { "type": "string", "maxLength": 500 }
+    },
+    "allOf": [
+      {
+        "if": { "properties": { "kind": { "const": "youtube" } }, "required": ["kind"] },
+        "then": { "required": ["channel_id"] }
+      }
+    ]
+  }
+}

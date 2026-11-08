@@ -1,0 +1,52 @@
+# Design deltas
+
+Places where verified facts disagree with [design.md](design.md), or where the build had to pick
+something the doc leaves open. The design doc stays as the owner wrote it. Each entry here waits for
+the owner to accept it or decide otherwise.
+
+Limit values come from provider docs checked on 2026-11-07. The numbers and source links are in
+[`config/limits.ts`](../config/limits.ts) and [`config/limits.py`](../config/limits.py).
+
+## Conflicts with the design (decide before the phase noted)
+
+| # | Design says | Verified fact | Proposed handling | Blocks |
+|---|---|---|---|---|
+| 1 | About 10 separate Worker cron schedules (YouTube backup, discovery, Twitch, Reddit, speedrun.com, WebSub renewal, feed publish, archive, Bluesky fallback, D1 export) | Workers Free allows **5 cron triggers per account**, shared by every Worker on the account. Each cron run also gets 10 ms CPU, 50 subrequests and 50 D1 queries | Use one `*/15 * * * *` dispatcher and route jobs by `scheduledTime`, plus one nightly trigger. Spread pollers across ticks so no single run does all of them | Phase 2 |
+| 2 | YouTube discovery: `search.list` is "100 units per call; cap at 4 keywords per run" | `search.list` now has its **own bucket of 100 calls per day** (1 unit each), separate from the 10,000-unit pool | Quota guard tracks two counters (units and search calls). 4 keywords × 4 runs = 16 calls/day, well inside 100 | Phase 4 |
+| 3 | 15-min batch commit through git data API (blobs, tree, commit, ref) | Every call counts against the 50-subrequest cap. Tree entries can carry `content` inline, so separate blob calls aren't needed | GET ref → POST tree (inline content) → POST commit → PATCH ref = 4 subrequests per batch | Phase 2 |
+| 4 | Vectorize free tier for duplicate detection | 5M stored dimensions ÷ 768 (bge-base) ≈ **6,500 vectors** in total. Queries cost (queries + stored vectors) × 768 against 30M per month | Store published glitches and open drafts only, never raw items. Drop drafts from the index once they're decided | Phase 3 |
+| 5 | Bluesky fallback: `searchPosts` every 30 min | `public.api.bsky.app` returned 403 for `searchPosts` during research. `api.bsky.app` returned 200 | Use `api.bsky.app` and recheck before Phase 4 | Phase 4 |
+| 6 | Reddit RSS every 30 min, no key | An unauthenticated probe got about 1 request/min (a second immediate request returned 429), and `.json` was blocked. Worker egress IPs are shared with other Cloudflare customers | Fetch one subreddit per cron tick, spaced ≥ 60 s apart, and accept that the source may be flaky. Revisit OAuth if it fails | Phase 4 |
+| 7 | Oracle Cloud Always Free ARM fallback host | Always Free A1 is now **2 OCPU / 12 GB**, and idle instances can be reclaimed (p95 CPU, network and memory all < 20% over 7 days) | Treat Oracle as a cold standby, not a primary. Open question 5 still decides the host | Phase 3 |
+| 8 | Gemini free tier as LLM fallback | Free-tier limits are shown only in the AI Studio dashboard, free-tier prompts are used to improve Google's products, and model IDs change often (`gemini-2.5-flash` is rerouted from 2026-12-01) | Keep the model ID in config, not code. Inputs are public posts and transcripts, so the training clause is probably fine, but the owner should confirm | Phase 3 |
+| 9 | `/review` and `/api/*` behind Access on a Cloudflare-proxied `review.<domain>` | `soh.tools` DNS is on Google Cloud DNS, not Cloudflare, and the owner chose to keep it there, so the Worker lives on `workers.dev`. Turning on Access for a `workers.dev` host covers the whole hostname, which would also block YouTube, Twitch and Discord from reaching `/hooks/*` | Default to two Workers sharing the same D1/R2 bindings: a public one for hooks, cron, `/submit` and the job API (each route verifies signatures or tokens), and a review one for `/review` and `/api/*` with Access on its whole host. If path-scoped Access apps turn out to work on `workers.dev`, one Worker is enough; check this first in Phase 2. Either way the Worker still checks `Cf-Access-Jwt-Assertion` | Phase 2 |
+
+## Owner decisions
+
+| Date | Open question | Decision |
+|---|---|---|
+| 2026-11-07 | Scope | Remake only (2026 Switch 2). Classic N64/3DS content is noise unless compared with the remake |
+| 2026-11-07 | 1. Public or private repo | **Public** (`pheintz/oot-glitch-tracker`) |
+| 2026-11-07 | 2. Custom domain | Public site at **`remake.soh.tools`** (CNAME → `pheintz.github.io`). `soh.tools` DNS stays on Google Cloud DNS. Review feed and webhooks go on **`workers.dev` with Access** (see conflict #9) |
+
+Still open: 3 (Discord servers and channels), 4 (starting tracked sources), 5 (always-on host), 6 (blurb required?), 7 (co-reviewers), 8 (community wiki).
+
+## Choices made where the doc is silent (Phase 0)
+
+- **Repo location:** a new repo at `oot-glitch-tracker/`, a sibling of `sohtools`, because the doc describes its own monorepo. It will be the public repo `pheintz/oot-glitch-tracker`, which hasn't been created yet.
+- **Package managers:** npm workspaces (Node 24 LTS) and pip + `pyproject.toml` (Python ≥ 3.12; CI pins 3.12). Neither pnpm nor uv was installed locally.
+- **Lint and typecheck:** Biome + `tsc` for TypeScript; ruff + mypy for Python.
+- **IDs:** full 26-character ULIDs with a prefix (`gl_`, `ev_`). The doc's examples (`gl_01JC8Z4K2M`) are shortened and won't validate as written.
+- **Version strings:** `MAJOR.MINOR.PATCH`, as in the doc's examples. YAML reads an unquoted `1.1` as a number, so the schema requires strings. Quote versions in YAML.
+- **Timestamps:** stored in UTC with a trailing `Z`, so plain string order is time order.
+- **Evidence without a title:** Discord and Bluesky evidence requires an `excerpt` (≤ 280 characters) instead of a `title`, following the "short excerpt only" rule.
+- **Feed blurb:** optional for now (open question 6).
+- **Extraction schema:** self-contained with no `$ref`, so it can be passed as-is to Ollama, Gemini or Groq structured output.
+- **Extraction `is_remake` field (added):** not in the design's field list. The owner confirmed on
+  2026-11-07 that the tracker covers the remake only, and most glitch videos online are for the
+  classic game and use the same names, so the model reports whether an item is about the remake
+  (`null` if it can't tell). `config/keywords.yml` lists classic markers to tag items, not drop
+  them, so "N64 vs remake" comparisons stay in the feed.
+- **Extraction `age`** may be `null` (unknown). Published glitches still require child, adult or both.
+- **Schema `$id` base:** `https://remake.soh.tools/schema/`. Phase 1 publishes `schema/*.json` at that path.
+- **Bot path guard** (App commits only under `content/feed/**` and `content/sources.yml`): left for Phase 2, when the GitHub App exists and its bot login is known.

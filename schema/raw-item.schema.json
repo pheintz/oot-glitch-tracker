@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remake.soh.tools/schema/raw-item.schema.json",
+  "title": "Raw item",
+  "description": "What every connector normalizes to before upserting into D1 raw_items (payload_json). external_id is the dedupe key: <source prefix>:<id at the source>.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "external_id", "url", "author", "published_at", "tracked_source"],
+  "properties": {
+    "source": {
+      "enum": ["youtube", "twitch", "discord", "bluesky", "reddit", "src", "submit"]
+    },
+    "external_id": {
+      "description": "Prefixes: yt, tw, dc, bsky, rd, src, sub.",
+      "type": "string",
+      "pattern": "^(yt|tw|dc|bsky|rd|src|sub):\\S+$",
+      "maxLength": 300
+    },
+    "url": { "$ref": "common.schema.json#/$defs/httpUrl" },
+    "title": { "type": "string", "maxLength": 500 },
+    "text": {
+      "description": "Description or post body. Untrusted: passed to the LLM only as delimited data.",
+      "type": "string",
+      "maxLength": 20000
+    },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "url": { "$ref": "common.schema.json#/$defs/httpUrl" },
+        "source_handle": {
+          "description": "Stable account ID at the source (YouTube channel UC..., Twitch user ID, Bluesky DID, ...).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "published_at": { "$ref": "common.schema.json#/$defs/utcDateTime" },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["video", "clip", "image", "link", "none"] },
+        "duration_s": { "type": ["integer", "null"], "minimum": 0 },
+        "thumbnail": { "type": ["string", "null"], "format": "uri" },
+        "has_captions": { "type": ["boolean", "null"] }
+      }
+    },
+    "tracked_source": {
+      "description": "True when the author is in content/sources.yml. Tracked sources bypass the remake-keyword pre-filter.",
+      "type": "boolean"
+    }
+  }
+}

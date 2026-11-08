@@ -1,0 +1,28 @@
+{
+  "name": "oot-glitch-tracker",
+  "private": true,
+  "type": "module",
+  "description": "Glitch tracker for the Ocarina of Time remake (Nintendo Switch 2). See docs/design.md.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "validate": "tsx scripts/validate-content.ts",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "id": "tsx scripts/new-id.ts",
+    "check": "npm run validate && npm run lint && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.6",
+    "@types/node": "^24.19.2",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0",
+    "yaml": "^2.9.1"
+  }
+}

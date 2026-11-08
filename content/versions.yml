@@ -1,0 +1,6 @@
+# Known versions of the Ocarina of Time remake (Nintendo Switch 2), oldest first.
+# Only add a version when there is a source for it (patch notes, announcement).
+# Quote version strings: YAML reads an unquoted 1.1 as a number.
+- version: "1.0.0"
+  released: 2026-11-05
+  notes: Launch version.

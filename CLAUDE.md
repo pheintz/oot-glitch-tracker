@@ -1,0 +1,105 @@
+# CLAUDE.md
+
+## What this is
+
+A glitch tracker for the **2026 Ocarina of Time remake on Nintendo Switch 2** (released 2026-11-05).
+New glitches are being found and patched quickly, so per-version tracking (`versions[]`,
+`patched_in`) is central. The classic N64/3DS game is **out of scope** except as a cross-reference.
+Most existing glitch content online is for the classic game and uses the same names, so treat
+classic-game material as noise unless it is explicitly compared with the remake.
+
+**The remake came out after the model's training data.** Don't fill in facts about it from memory:
+title, item names, version numbers, patch dates, glitch names or setups. Classic-game knowledge does
+not carry over. Use only what is in `content/`, cited evidence, or what the owner says, and ask
+when unsure.
+
+## Read first
+
+- [docs/design.md](docs/design.md) is the owner's design doc and the source of truth. Don't edit
+  it to match the code.
+- [docs/design-deltas.md](docs/design-deltas.md) lists where verified facts disagree with the design,
+  plus choices made where the design is silent. Add new conflicts there and ask the owner.
+- Build in phase order. Finish each phase's "Done when" criteria before starting the next. Stop and
+  ask when one of the doc's open questions blocks a phase.
+
+## Phase status
+
+- [x] **Phase 0: Foundation.** Schemas + fixtures, content validator, validate-pr workflow,
+  `config/limits.{ts,py}`. Passes locally. CI hasn't run on GitHub because the public
+  repo isn't created yet.
+- [ ] Phase 1: Public site (`site/`)
+- [ ] Phase 2: Edge, feed and review (`edge/`)
+- [ ] Phase 3: Always-on worker and extraction (`worker/`)
+- [ ] Phase 4: More sources
+- [ ] Phase 5: Hardening
+
+## Hosts (owner decisions, 2026-11-07)
+
+| What | Where |
+|---|---|
+| GitHub repo | `pheintz/oot-glitch-tracker`, **public** |
+| Public site | `https://remake.soh.tools` (GitHub Pages; `site: "https://remake.soh.tools"`, `base: "/"`) |
+| Review feed, `/api/*`, webhooks | Cloudflare Worker(s) on `*.workers.dev`, with Access on the review host |
+| DNS | `soh.tools` stays on its current Google Cloud DNS. Only a `remake` CNAME → `pheintz.github.io` gets added |
+
+Twitch embed `parent=` values are `remake.soh.tools` plus the review Worker's `workers.dev` host.
+`soh.tools` itself is the owner's separate Ship of Harkinian tools site (repo `pheintz/sohtools`).
+Don't change it from here.
+
+## Commands
+
+```bash
+npm run check                     # everything below, in order
+npm run validate                  # content/ vs schema/ + cross-file rules (scripts/lib/content.ts)
+npm run lint                      # Biome (TS/JSON; YAML and Markdown are not formatted)
+npm run typecheck                 # tsc --noEmit
+npm test                          # vitest: fixtures, content rules, config, ulid
+npm run id -- gl|ev [count]       # new IDs
+
+cd worker && .venv/Scripts/python -m pytest      # same fixtures through Python jsonschema
+cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
+```
+
+## Conventions
+
+**Languages:** TypeScript (Node 24) for the site, the Worker and scripts; Python ≥ 3.12 for `worker/`
+(CI pins 3.12).
+
+**Content (`content/`)**
+- One file per glitch (`glitches/<slug>.yml`, filename = slug) and per evidence item
+  (`evidence/<id>.yml`, filename = id). Feed files are `feed/<YYYY-MM>.yml`. Anything else in
+  `content/` fails validation.
+- IDs are `gl_`/`ev_` + a 26-character ULID from `npm run id`. The design doc's short example IDs
+  don't validate.
+- Quote version strings (`"1.0.0"`). Timestamps are UTC with a trailing `Z`. Dates are `YYYY-MM-DD`.
+- Every version a glitch cites must exist in `versions.yml`. Only add a version when there's a
+  source for it.
+- Glitch files are changed only through PRs. The publisher bot may push directly only to
+  `content/feed/**` and `content/sources.yml`.
+- `content/glitches/sample-glitch.yml` and its evidence file are placeholders. Delete them when
+  the first real glitch lands, and before the site goes public.
+
+**Schemas (`schema/`)**
+- These are the single definition for the Worker, the Python worker and the site. When you change
+  one: update the fixtures, then run both `npm test` and `pytest`.
+- Fixtures: `schema/fixtures/<schema>/valid/*` must pass. `invalid/<keyword>--<what>.yml` must
+  fail, with `<keyword>` among the errors, so a fixture can't pass by failing for another reason.
+- `extraction.schema.json` must stay self-contained (no `$ref`) so it can be passed straight to an
+  LLM's structured-output mode. A test keeps its enums in sync with `common.schema.json`.
+- `$id` base is `https://remake.soh.tools/schema/`. Phase 1 publishes the schemas at that path, so
+  the IDs resolve.
+
+**Limits (`config/limits.ts`, `config/limits.py`)**
+- Every provider number lives in one of these two files, each with `source` and `verified`.
+  Never hardcode a provider limit anywhere else.
+- Before relying on a limit for new work, re-check its source and bump `verified`. `value: null`
+  means the provider doesn't publish it; follow the note.
+
+**Secrets:** never commit values. Names are listed in `edge/.env.example` and
+`worker/.env.example`; where each one is stored is in the design doc's Secrets table.
+
+**Tests:** CI never calls live APIs. Every external client gets a mock and a recorded fixture.
+The owner records fixtures manually with `scripts/record-fixtures` (to be written).
+
+**Untrusted input:** transcripts and posts go to the LLM only as delimited data. Extraction output
+is schema-validated and never executed or used to pick tools.

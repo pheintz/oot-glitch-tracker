@@ -1,0 +1,16 @@
+id: gl_01M6WJQ6WFPK8XXB8MAWR686X8
+slug: patched-dupe
+name: Patched Dupe
+summary: Duplicates an item; stopped working in a later patch.
+category: dupe
+status: patched
+rta_viable: true
+age: adult
+versions:
+  - {version: "1.0.0", works: true, tested: 2026-11-05}
+  - {version: "1.0.1", works: false, tested: 2026-11-19}
+patched_in: "1.0.1"
+discovered_by: [{name: ExampleRunner}]
+first_seen: 2026-11-05T22:00:00Z
+evidence: [ev_01M6WJQ7YJAHWQF4ZJ1JZ7HTJM]
+updated: 2026-11-19

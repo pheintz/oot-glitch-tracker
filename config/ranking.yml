@@ -1,0 +1,26 @@
+# Review-feed ranking (docs/design.md, "Feed ranking score"). Weights must sum to 1.
+weights:
+  relevance: 0.45     # from the LLM extraction
+  source_trust: 0.20  # per author, see trust below
+  novelty: 0.15       # 1 - best match score (new glitches rank higher)
+  recency: 0.10       # decays to 0 over recency_window_hours
+  engagement: 0.10    # views/likes normalized per source, capped
+
+recency_window_hours: 72
+
+trust:
+  tracked_runner: 1.0
+  known_community: 0.5
+  unknown: 0.2
+  approve_step: 0.05
+  deny_step: 0.05
+  min: 0.1
+  max: 1.0
+
+# Score at or above which the Discord bot also posts the item to #review.
+discord_review_threshold: 0.7
+
+# Match thresholds (docs/design.md, "Match").
+match:
+  attach: 0.88            # >= this: propose attaching as evidence
+  possible_duplicate: 0.75  # >= this: reviewer picks; below: propose a new glitch

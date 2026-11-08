@@ -1,0 +1,27 @@
+# Mirrors the example in docs/design.md, with full-length IDs.
+id: gl_01M6WJQ6WFB00F3BYNBW7BPVGS
+slug: deku-stick-clip
+name: Deku Stick Clip
+aliases: [stick clip, DSC]
+summary: Clip through thin walls by swinging a Deku Stick at a precise angle.
+category: clip
+status: reproduced
+rta_viable: false
+age: child
+requirements: [deku-stick]
+setup: |
+  1. Stand against the wall left of the Kokiri Shop door.
+  2. ...
+versions:
+  - version: "1.0.0"
+    works: true
+    tested: 2026-11-06
+  - version: "1.0.1"
+    works: false
+    tested: 2026-11-20
+patched_in: "1.0.1"
+discovered_by: [{name: ExampleRunner, url: https://youtube.com/@example}]
+first_seen: 2026-11-06T03:12:00Z
+evidence: [ev_01M6WJQ7YJZT67B2P9MRYF6D7N, ev_01M6WJQ7YJM29239P8N7XSSB56]
+related: [gl_01M6WJQ6WF45YP2YFJJBQV34Z9]
+updated: 2026-11-20

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remake.soh.tools/schema/feed-item.schema.json",
+  "title": "Feed item",
+  "description": "One approved entry in the public Latest feed. Files at content/feed/<YYYY-MM>.yml hold a list of these (see feed-month.schema.json).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["evidence", "approved_at"],
+  "properties": {
+    "evidence": { "$ref": "common.schema.json#/$defs/evidenceId" },
+    "approved_at": { "$ref": "common.schema.json#/$defs/utcDateTime" },
+    "glitch": { "$ref": "common.schema.json#/$defs/glitchId" },
+    "blurb": {
+      "description": "Optional, owner-written. Whether it becomes required is open question 6.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  }
+}

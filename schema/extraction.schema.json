@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remake.soh.tools/schema/extraction.schema.json",
+  "title": "Extraction",
+  "description": "LLM output for one raw item. Self-contained (no $ref) so it can be passed as-is to Ollama, Gemini or Groq structured-output modes. Every key is required; unknown values are null. category and age must stay in sync with common.schema.json (checked by tests).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["is_glitch_content", "is_remake", "relevance", "glitches"],
+  "properties": {
+    "is_glitch_content": { "type": "boolean" },
+    "is_remake": {
+      "description": "True if the content is about the 2026 Switch 2 remake. Classic N64/3DS content is false, and the pre-filter drops it.",
+      "type": ["boolean", "null"]
+    },
+    "relevance": { "type": "number", "minimum": 0, "maximum": 1 },
+    "glitches": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "aliases",
+          "summary",
+          "category",
+          "setup_steps",
+          "requirements",
+          "age",
+          "game_version",
+          "timestamp_s",
+          "claims_discovery",
+          "confidence"
+        ],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "aliases": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 120 },
+            "maxItems": 10
+          },
+          "summary": { "type": "string", "maxLength": 500 },
+          "category": {
+            "enum": ["clip", "skip", "dupe", "warp", "softlock", "visual", "crash", "other"]
+          },
+          "setup_steps": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 500 },
+            "maxItems": 30
+          },
+          "requirements": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 80 },
+            "maxItems": 20
+          },
+          "age": { "enum": ["child", "adult", "both", null] },
+          "game_version": {
+            "description": "As stated in the source, not normalized; null if not mentioned.",
+            "type": ["string", "null"],
+            "maxLength": 20
+          },
+          "timestamp_s": { "type": ["integer", "null"], "minimum": 0 },
+          "claims_discovery": { "type": "boolean" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    }
+  }
+}

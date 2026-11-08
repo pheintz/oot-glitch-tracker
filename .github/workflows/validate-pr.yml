@@ -1,0 +1,61 @@
+name: validate
+
+# Schema validation, lint, typecheck and tests for every part of the monorepo.
+# Never calls live APIs (docs/design.md, "Testing").
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: content + TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Validate content against schemas
+        run: npm run validate
+      - name: Lint (Biome)
+        run: npx biome ci --reporter=github .
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test (fixtures, content rules, config)
+        run: npm test
+
+  python:
+    name: always-on worker (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: worker/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: |
+          ruff check --output-format=github . ../config
+          ruff format --check . ../config
+      - name: Typecheck (mypy)
+        run: mypy
+      - name: Test (shared fixtures, limits)
+        run: pytest

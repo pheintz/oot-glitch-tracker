@@ -1,0 +1,11 @@
+- kind: youtube
+  handle: "@example"
+  channel_id: UCAAAAAAAAAAAAAAAAAAAAAA
+  name: ExampleRunner
+  active: true
+  added: 2026-11-06
+- kind: twitch
+  handle: examplerunner
+- kind: subreddit
+  handle: zelda
+  note: Search RSS only, remake keywords required.

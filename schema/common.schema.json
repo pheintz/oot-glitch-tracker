@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remake.soh.tools/schema/common.schema.json",
+  "title": "Shared definitions",
+  "description": "Definitions shared by the content and pipeline schemas. extraction.schema.json deliberately does not use these (it must stay self-contained for LLM structured output); tests/schemas.test.ts checks its enums stay in sync with the ones here.",
+  "$defs": {
+    "glitchId": {
+      "description": "gl_ + ULID. Never changes, even if the slug is renamed. Generate with `npm run id -- gl`.",
+      "type": "string",
+      "pattern": "^gl_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "evidenceId": {
+      "description": "ev_ + ULID. Generate with `npm run id -- ev`.",
+      "type": "string",
+      "pattern": "^ev_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "version": {
+      "description": "Remake game version, MAJOR.MINOR.PATCH. Quote it in YAML: an unquoted 1.1 parses as a number.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "versionOrNull": {
+      "type": ["string", "null"],
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "utcDateTime": {
+      "description": "RFC 3339 timestamp in UTC with a trailing Z, so that string order is time order.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "httpUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://"
+    },
+    "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "url": { "$ref": "#/$defs/httpUrl" }
+      }
+    },
+    "category": {
+      "enum": ["clip", "skip", "dupe", "warp", "softlock", "visual", "crash", "other"]
+    },
+    "age": {
+      "enum": ["child", "adult", "both"]
+    },
+    "status": {
+      "description": "Lifecycle: rumored → reproduced → setup_known → rta_viable; patched and debunked can follow any of them. See docs/design.md#status-lifecycle.",
+      "enum": ["rumored", "reproduced", "setup_known", "rta_viable", "patched", "debunked"]
+    },
+    "evidenceKind": {
+      "enum": ["youtube", "twitch_clip", "discord", "bluesky", "reddit", "src", "other"]
+    }
+  }
+}

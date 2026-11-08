@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remake.soh.tools/schema/feed-month.schema.json",
+  "title": "Feed month file",
+  "description": "content/feed/<YYYY-MM>.yml: the feed items approved in that month, in approval order.",
+  "type": "array",
+  "items": { "$ref": "feed-item.schema.json" }
+}

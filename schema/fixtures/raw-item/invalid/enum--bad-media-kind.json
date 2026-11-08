@@ -1,0 +1,20 @@
+{
+  "source": "youtube",
+  "external_id": "yt:AAAAAAAAAAA",
+  "url": "https://www.youtube.com/watch?v=AAAAAAAAAAA",
+  "title": "OoT remake: new clip in Kokiri Forest (1.0.0)",
+  "text": "Found this on the Switch 2 version last night.",
+  "author": {
+    "name": "ExampleRunner",
+    "url": "https://youtube.com/@example",
+    "source_handle": "UCAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "published_at": "2026-11-06T03:12:00Z",
+  "media": {
+    "kind": "stream",
+    "duration_s": 214,
+    "thumbnail": "https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg",
+    "has_captions": true
+  },
+  "tracked_source": true
+}

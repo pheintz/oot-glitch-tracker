@@ -1,0 +1,19 @@
+# PLACEHOLDER: proves the content pipeline end to end (Phase 0 acceptance).
+# Delete this file and evidence/ev_01M6WJQ7YHQCFXTT0RXYJXNC5W.yml once the
+# first real glitch lands, and before the Phase 1 site goes public.
+id: gl_01M6WJQ6WFMHHNAN45NPZH64WZ
+slug: sample-glitch
+name: Sample Glitch (placeholder)
+aliases: [sample]
+summary: Placeholder entry used to test the content pipeline. Not a real glitch.
+category: other
+status: rumored
+rta_viable: false
+age: both
+requirements: []
+versions: []
+patched_in: null
+discovered_by: []
+first_seen: 2026-11-07T00:00:00Z
+evidence: [ev_01M6WJQ7YHQCFXTT0RXYJXNC5W]
+updated: 2026-11-07

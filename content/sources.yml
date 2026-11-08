@@ -1,0 +1,10 @@
+# Tracked accounts: their posts skip the remake-keyword pre-filter, and YouTube
+# channels get WebSub push. The starting list is open question 4 in docs/design.md.
+# The bot appends here when the owner presses "Trust author" in the review feed.
+#
+# - kind: youtube
+#   handle: "@someone"
+#   channel_id: UC0000000000000000000000   # required for youtube
+#   name: Someone
+#   added: 2026-11-07
+[]
