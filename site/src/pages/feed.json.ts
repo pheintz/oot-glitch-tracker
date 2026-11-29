@@ -9,7 +9,7 @@ export const GET: APIRoute = async (context) => {
   const feed = {
     version: "https://jsonfeed.org/version/1.1",
     title: `${SITE_NAME}: Latest`,
-    home_page_url: new URL("/", site).href,
+    home_page_url: new URL("/latest/", site).href,
     feed_url: new URL("/feed.json", site).href,
     description:
       "Newly approved videos and posts about glitches in the 2026 Ocarina of Time remake.",

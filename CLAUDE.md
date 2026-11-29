@@ -101,7 +101,7 @@ cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
 - One file per glitch (`glitches/<slug>.yml`, filename = slug) and per evidence item
   (`evidence/<id>.yml`, filename = id). Feed files are `feed/<YYYY-MM>.yml`. Anything else in
   `content/` fails validation.
-- `areas.yml` lists the areas `/tricks/` groups videos by. Names and slugs follow ZSR's oot2026
+- `areas.yml` lists the areas the Tricks page (the home page, `/`) groups videos by. Names and slugs follow ZSR's oot2026
   pages, and `zsr` is the page path. Evidence `area:` must be one of them. Areas are assigned in
   this order: the video's ZSR page, then a whole-word alias in the title, then one in the
   description (`scripts/lib/areas.ts`). `screen:publish` sets it on export. If none of those says

@@ -29,12 +29,22 @@ const aliasOnly = (g: Glitch) =>
   (g.aliases ?? []).find((a) => !g.name.toLowerCase().includes(a.toLowerCase()));
 const known = glitches.find((g) => aliasOnly(g)) ?? glitches[0];
 
-test("home page renders", async ({ page }) => {
+test("home page is Tricks, with only Tricks and Latest in the nav and no footer", async ({
+  page,
+}) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Tricks" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main" }).getByRole("link");
+  await expect(nav).toHaveText(["Tricks", "Latest"]);
+  await expect(page.locator("footer")).toHaveCount(0);
+});
+
+test("Latest renders at /latest/", async ({ page }) => {
+  await page.goto("/latest/");
   await expect(page.getByRole("heading", { level: 1, name: "Latest" })).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Glitches" }),
-  ).toBeVisible();
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Latest" }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 test("a glitch page renders", async ({ page }) => {
@@ -66,7 +76,7 @@ test.describe("fixture content only", () => {
   test.skip(!FIXTURES, "needs OGT_CONTENT_DIR=tests/fixtures/content");
 
   test("feed text is escaped, never rendered as HTML", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/latest/");
     await expect(
       page.getByText("Fixture blurb with <b>html</b> that must render as text."),
     ).toBeVisible();
@@ -79,7 +89,7 @@ test.describe("fixture content only", () => {
       if (/youtube|ytimg|twitch/.test(new URL(r.url()).hostname)) thirdParty.push(r.url());
     });
     await page.route(/youtube-nocookie\.com/, (route) => route.abort());
-    await page.goto("/");
+    await page.goto("/latest/");
     await expect(page.locator(".embed iframe")).toHaveCount(0);
     expect(thirdParty, "no third-party requests before the click").toEqual([]);
 
@@ -97,7 +107,7 @@ test.describe("fixture content only", () => {
     page,
   }) => {
     await page.route(/youtube-nocookie\.com/, (route) => route.abort());
-    await page.goto("/tricks/");
+    await page.goto("/");
     const forest = page.locator("#area-kokiri-forest");
     const unsorted = page.locator("#area-unsorted");
     const index = page.getByRole("navigation", { name: "Areas" });
@@ -123,15 +133,24 @@ test.describe("fixture content only", () => {
       "src",
       "https://www.youtube-nocookie.com/embed/AAAAAAAAAAA?start=83",
     );
-    await expect(page).toHaveURL(/\/tricks\/\?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY$/);
+    await expect(page).toHaveURL(/:\d+\/\?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY$/);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(page.locator("#trick-dialog iframe")).toHaveCount(0); // the video stops
-    await expect(page).toHaveURL(/\/tricks\/$/);
+    await expect(page).toHaveURL(/:\d+\/$/);
 
     // A shared link opens the trick straight away.
+    await page.goto("/?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY");
+    await expect(
+      page.getByRole("dialog").getByRole("heading", { name: "Fixture video" }),
+    ).toBeVisible();
+  });
+
+  test("old /tricks/ share links land on the home page with the trick open", async ({ page }) => {
+    await page.route(/youtube-nocookie\.com/, (route) => route.abort());
     await page.goto("/tricks/?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY");
+    await expect(page).toHaveURL(/:\d+\/\?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY$/);
     await expect(
       page.getByRole("dialog").getByRole("heading", { name: "Fixture video" }),
     ).toBeVisible();

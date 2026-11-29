@@ -1,8 +1,20 @@
 ---
+/**
+ * Latest: approved videos and posts, newest first, 30 per page. Page 1 (/latest/) also has the
+ * intro and the recently discovered / patched strips. The home page is Tricks (index.astro).
+ */
 import type { GetStaticPaths, Page } from "astro";
 import FeedEntry from "../../components/FeedEntry.astro";
+import GlitchStrip from "../../components/GlitchStrip.astro";
 import Base from "../../layouts/Base.astro";
-import { type FeedEntry as Entry, siteData } from "../../lib/data.ts";
+import {
+  type FeedEntry as Entry,
+  patchedDate,
+  recentlyDiscovered,
+  recentlyPatched,
+  siteData,
+} from "../../lib/data.ts";
+import { formatDate } from "../../lib/labels.ts";
 
 export const getStaticPaths = (async ({ paginate }) => {
   const data = await siteData();
@@ -13,21 +25,67 @@ interface Props {
   page: Page<Entry>;
 }
 const { page } = Astro.props;
+const first = page.currentPage === 1;
+const data = await siteData();
+// Astro's page URLs have no trailing slash; GitHub Pages would redirect each one.
+const slash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
 ---
 
-<Base title={`Latest, page ${page.currentPage}`}>
-  <h1>Latest <small class="lede">page {page.currentPage} of {page.lastPage}</small></h1>
-  <div class="feed">
+<Base title={first ? "Latest" : `Latest, page ${page.currentPage}`}>
+  {
+    first ? (
+      <>
+        <h1>Latest</h1>
+        <p class="lede">
+          New videos and posts about glitches in the 2026 Ocarina of Time remake, newest first. Every
+          entry here was checked by a reviewer before it was published.
+        </p>
+      </>
+    ) : (
+      <h1>
+        Latest <small class="lede">page {page.currentPage} of {page.lastPage}</small>
+      </h1>
+    )
+  }
+  <div class={first ? "home-grid" : undefined}>
+    <div class="feed">
+      {
+        page.data.length === 0 ? (
+          <p class="empty">
+            Nothing has been approved yet. New glitch videos and posts will show up here after review.
+          </p>
+        ) : (
+          page.data.map((entry) => <FeedEntry entry={entry} />)
+        )
+      }
+      {
+        page.lastPage > 1 && (
+          <nav class="pager" aria-label="Pages">
+            {page.url.prev ? <a href={slash(page.url.prev)}>← Newer</a> : <span />}
+            {page.url.next ? <a href={slash(page.url.next)}>Older →</a> : <span />}
+          </nav>
+        )
+      }
+    </div>
     {
-      page.data.length === 0 ? (
-        <p class="empty">Nothing has been approved yet.</p>
-      ) : (
-        page.data.map((entry) => <FeedEntry entry={entry} />)
+      first && (
+        <aside class="strips" aria-label="Recent changes">
+          <GlitchStrip
+            heading="Recently discovered"
+            glitches={recentlyDiscovered(data, 6)}
+            empty="No glitches yet."
+            note={(g) => `First seen ${formatDate(g.first_seen)}`}
+          />
+          <GlitchStrip
+            heading="Recently patched"
+            glitches={recentlyPatched(data, 6)}
+            empty="Nothing patched yet."
+            note={(g) =>
+              `Patched in ${g.patched_in}${patchedDate(data, g) ? ` (${formatDate(patchedDate(data, g) ?? "")})` : ""}`
+            }
+          />
+        </aside>
       )
     }
   </div>
-  <nav class="pager" aria-label="Pages">
-    {page.url.prev ? <a href={page.currentPage === 2 ? "/" : page.url.prev}>← Newer</a> : <span />}
-    {page.url.next ? <a href={page.url.next}>Older →</a> : <span />}
-  </nav>
 </Base>

@@ -174,19 +174,6 @@ main.wrap {
   background: var(--accent-soft);
 }
 
-.site-footer {
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 0.9rem;
-  padding-block: 1.25rem;
-}
-
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.2rem;
-}
-
 /* Common bits */
 .lede {
   color: var(--muted);

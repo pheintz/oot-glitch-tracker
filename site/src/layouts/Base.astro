@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { REPO_URL, SITE_NAME } from "../lib/labels.ts";
+import { SITE_NAME } from "../lib/labels.ts";
 
 interface Props {
   title?: string;
@@ -13,18 +13,13 @@ const {
 
 const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const path = Astro.url.pathname;
+// Owner decision 2026-11-29: only Tricks (the home page) and Latest in the nav, no footer. The
+// glitch, version, discoverer, search, submit and about pages still build, just unlinked.
 const nav: [string, string][] = [
-  ["/", "Latest"],
-  ["/tricks/", "Tricks"],
-  ["/glitches/", "Glitches"],
-  ["/versions/", "Versions"],
-  ["/discoverers/", "Discoverers"],
-  ["/search/", "Search"],
-  ["/submit/", "Submit"],
-  ["/about/", "About"],
+  ["/", "Tricks"],
+  ["/latest/", "Latest"],
 ];
-const current = (href: string) =>
-  href === "/" ? path === "/" || path.startsWith("/latest") : path.startsWith(href);
+const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 ---
 
 <!doctype html>
@@ -68,21 +63,5 @@ const current = (href: string) =>
     <main id="main" class="wrap">
       <slot />
     </main>
-    <footer class="site-footer">
-      <div class="wrap">
-        <p>
-          Tracks glitches in the <strong>2026 Ocarina of Time remake for Nintendo Switch 2</strong> only.
-          A fan project, not affiliated with or endorsed by Nintendo. The Legend of Zelda and Ocarina of
-          Time are trademarks of Nintendo.
-        </p>
-        <p class="footer-links">
-          <a href="/feed.xml">RSS</a>
-          <a href="/feed.json">JSON Feed</a>
-          <a href="/glitches.xml">New &amp; patched (RSS)</a>
-          <a href="/api/glitches.json">glitches.json</a>
-          <a href={REPO_URL}>Source &amp; corrections on GitHub</a>
-        </p>
-      </div>
-    </footer>
   </body>
 </html>
