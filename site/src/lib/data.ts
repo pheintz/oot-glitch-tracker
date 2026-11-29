@@ -4,7 +4,7 @@
  */
 import { getCollection } from "astro:content";
 import { compareVersions } from "../../../scripts/lib/content.ts";
-import type { Evidence, FeedItem, Glitch, VersionsItem } from "../generated/schemas.ts";
+import type { AreasItem, Evidence, FeedItem, Glitch, VersionsItem } from "../generated/schemas.ts";
 
 export type Works = "works" | "fails" | "untested";
 export type FeedEntry = FeedItem & { item: Evidence; glitchEntry?: Glitch | undefined };
@@ -17,6 +17,7 @@ export type SiteData = {
   feed: FeedEntry[]; // newest approval first
   evidence: Map<string, Evidence>;
   glitchById: Map<string, Glitch>;
+  areas: AreasItem[]; // in content/areas.yml order
 };
 
 let cached: Promise<SiteData> | undefined;
@@ -29,11 +30,12 @@ export function siteData(): Promise<SiteData> {
 }
 
 async function build(): Promise<SiteData> {
-  const [g, e, f, v] = await Promise.all([
+  const [g, e, f, v, a] = await Promise.all([
     getCollection("glitches"),
     getCollection("evidence"),
     getCollection("feed"),
     getCollection("versions"),
+    getCollection("areas"),
   ]);
   const glitches = g.map((x) => x.data).sort((a, b) => b.first_seen.localeCompare(a.first_seen));
   const evidence = new Map(e.map((x) => [x.data.id, x.data]));
@@ -61,7 +63,10 @@ async function build(): Promise<SiteData> {
           ]
         : [];
     });
-  return { glitches, versions, latest: versions.at(-1), feed, evidence, glitchById };
+  const areaOrder = new Map(a.map((x, i) => [x.id, i]));
+  const areas = a.map((x) => x.data);
+  areas.sort((x, y) => (areaOrder.get(x.slug) ?? 0) - (areaOrder.get(y.slug) ?? 0));
+  return { glitches, versions, latest: versions.at(-1), feed, evidence, glitchById, areas };
 }
 
 export function worksOn(g: Glitch, version: string | undefined): Works {
@@ -118,4 +123,47 @@ export function discoverers(data: SiteData): Discoverer[] {
   return [...people.values()].sort(
     (a, b) => b.glitches.length - a.glitches.length || a.name.localeCompare(b.name),
   );
+}
+
+export type AreaGroup = {
+  group: AreasItem["group"] | "unsorted";
+  label: string;
+  areas: { area: AreasItem | null; videos: Evidence[] }[];
+};
+
+const GROUP_LABEL: Record<AreaGroup["group"], string> = {
+  overworld: "Overworld",
+  dungeon: "Dungeons",
+  boss: "Bosses",
+  general: "Techniques & general",
+  unsorted: "Not sorted yet",
+};
+
+/** Every published video grouped by area (content/areas.yml), A–Z within an area. Empty areas are left out. */
+export function videosByArea(data: SiteData): AreaGroup[] {
+  const byArea = new Map<string, Evidence[]>();
+  const unsorted: Evidence[] = [];
+  for (const ev of data.evidence.values()) {
+    if (ev.area) byArea.set(ev.area, [...(byArea.get(ev.area) ?? []), ev]);
+    else unsorted.push(ev);
+  }
+  const byTitle = (x: Evidence, y: Evidence) =>
+    (x.title ?? x.excerpt ?? "").localeCompare(y.title ?? y.excerpt ?? "");
+  const groups: AreaGroup[] = (["overworld", "dungeon", "boss", "general"] as const).map(
+    (group) => ({
+      group,
+      label: GROUP_LABEL[group],
+      areas: data.areas
+        .filter((x) => x.group === group && byArea.has(x.slug))
+        .sort((x, y) => x.name.localeCompare(y.name))
+        .map((area) => ({ area, videos: (byArea.get(area.slug) ?? []).sort(byTitle) })),
+    }),
+  );
+  if (unsorted.length)
+    groups.push({
+      group: "unsorted",
+      label: GROUP_LABEL.unsorted,
+      areas: [{ area: null, videos: unsorted.sort(byTitle) }],
+    });
+  return groups.filter((g) => g.areas.length > 0);
 }

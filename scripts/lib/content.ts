@@ -23,6 +23,7 @@ export type Report = {
     evidence: Record<string, unknown>[];
     feed: Record<string, unknown>[];
     versions: Record<string, unknown>[];
+    areas: Record<string, unknown>[];
   };
 };
 
@@ -39,7 +40,8 @@ type Glitch = {
   evidence: string[];
   related?: string[];
 };
-type Evidence = { id: string; published_at: string };
+type Evidence = { id: string; published_at: string; area?: string };
+type Area = { slug: string; name: string; group: string; aliases?: string[] };
 type FeedItem = { evidence: string; approved_at: string; glitch?: string };
 type Version = { version: string; released: string };
 type Source = { kind: string; handle: string; channel_id?: string };
@@ -92,11 +94,11 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
     if (/^content\/glitches\/[^/]+\.yml$/.test(r)) glitchFiles.push(abs);
     else if (/^content\/evidence\/[^/]+\.yml$/.test(r)) evidenceFiles.push(abs);
     else if (/^content\/feed\/[^/]+\.yml$/.test(r)) feedFiles.push(abs);
-    else if (r !== "content/versions.yml" && r !== "content/sources.yml") {
+    else if (!["content/versions.yml", "content/sources.yml", "content/areas.yml"].includes(r)) {
       errors.push({
         file: r,
         message:
-          "unexpected file in content/ (expected glitches/<slug>.yml, evidence/<id>.yml, feed/<YYYY-MM>.yml, versions.yml or sources.yml)",
+          "unexpected file in content/ (expected glitches/<slug>.yml, evidence/<id>.yml, feed/<YYYY-MM>.yml, versions.yml, sources.yml or areas.yml)",
       });
     }
   }
@@ -154,6 +156,26 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
     sourceCount = s?.data.length ?? 0;
   }
 
+  // ---- 2b. areas.yml (optional): slugs and aliases must be unique.
+  let areaList: Area[] = [];
+  const areaSlugs = new Set<string>();
+  const areasPath = join(contentDir, "areas.yml");
+  if (exists(areasPath)) {
+    const a = load<Area[]>(areasPath, "areas");
+    areaList = a?.data ?? [];
+    const aliasOwner = new Map<string, string>();
+    a?.data.forEach((area, i) => {
+      if (areaSlugs.has(area.slug))
+        errors.push(at(a, `/${i}/slug`, `duplicate area "${area.slug}"`));
+      areaSlugs.add(area.slug);
+      for (const alias of area.aliases ?? []) {
+        const other = aliasOwner.get(alias);
+        if (other) errors.push(at(a, `/${i}/aliases`, `alias "${alias}" is also used by ${other}`));
+        aliasOwner.set(alias, area.slug);
+      }
+    });
+  }
+
   // ---- 3. Evidence. Register every filename as an ID, even if invalid, so one bad evidence
   // file doesn't also show up as "missing evidence" in every glitch that cites it.
   const evidenceIds = new Set<string>();
@@ -165,6 +187,9 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
     if (!e) continue;
     if (e.data.id !== stem)
       errors.push(at(e, "/id", `id "${e.data.id}" must match the filename (${stem}.yml)`));
+    if (e.data.area && !areaSlugs.has(e.data.area)) {
+      errors.push(at(e, "/area", `area "${e.data.area}" is not in content/areas.yml`));
+    }
     evidence.set(e.data.id, e);
   }
 
@@ -303,6 +328,7 @@ export function validateContent(contentDir: string, schemas: Schemas): Report {
       evidence: [...evidence.values()].map((e) => e.data),
       feed: feedList,
       versions: versionList,
+      areas: areaList,
     },
   };
 }

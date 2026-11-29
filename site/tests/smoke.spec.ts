@@ -3,7 +3,7 @@
  * search returns a known glitch, no broken internal links.
  *
  * CI builds the site from tests/fixtures/content (OGT_CONTENT_DIR) so these always have a
- * glitch, a feed and a video to work with. Without OGT_CONTENT_DIR they run against the real
+ * glitch, a feed and a video (tagged with an area, for /tricks/) to work with. Without OGT_CONTENT_DIR they run against the real
  * content/, and skip what it doesn't have yet.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -91,6 +91,50 @@ test.describe("fixture content only", () => {
       "src",
       "https://www.youtube-nocookie.com/embed/AAAAAAAAAAA?autoplay=1&start=83",
     );
+  });
+
+  test("tricks page groups videos by area, searches, and plays one in a dialog", async ({
+    page,
+  }) => {
+    await page.route(/youtube-nocookie\.com/, (route) => route.abort());
+    await page.goto("/tricks/");
+    const forest = page.locator("#area-kokiri-forest");
+    const unsorted = page.locator("#area-unsorted");
+    const index = page.getByRole("navigation", { name: "Areas" });
+    await expect(forest.getByRole("heading", { name: "Kokiri Forest" })).toBeVisible();
+    await expect(unsorted).toContainText("Sample evidence (placeholder)");
+    await expect(index.getByRole("link", { name: /Kokiri Forest/ })).toHaveAttribute(
+      "href",
+      "#area-kokiri-forest",
+    );
+
+    // Search hides areas (and whole groups, and their index entries) with no match.
+    await page.getByRole("searchbox", { name: "Search tricks" }).fill("fixturerunner");
+    await expect(forest).toBeVisible();
+    await expect(unsorted).toBeHidden();
+    await expect(page.getByRole("heading", { level: 2, name: "Not sorted yet" })).toBeHidden();
+    await expect(index.getByRole("link", { name: /Not sorted yet/ })).toBeHidden();
+    await expect(page.locator("#trick-count")).toHaveText("1 of 2 tricks");
+
+    await forest.getByRole("link", { name: /Fixture video/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Fixture video" })).toBeVisible();
+    await expect(dialog.locator("iframe")).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/AAAAAAAAAAA?start=83",
+    );
+    await expect(page).toHaveURL(/\/tricks\/\?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY$/);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("#trick-dialog iframe")).toHaveCount(0); // the video stops
+    await expect(page).toHaveURL(/\/tricks\/$/);
+
+    // A shared link opens the trick straight away.
+    await page.goto("/tricks/?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY");
+    await expect(
+      page.getByRole("dialog").getByRole("heading", { name: "Fixture video" }),
+    ).toBeVisible();
   });
 });
 

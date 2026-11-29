@@ -37,6 +37,10 @@
       "description": "R2 object path, e.g. r2://thumbs/<id>.jpg.",
       "type": ["string", "null"],
       "pattern": "^r2://[a-z0-9-]+/.+$"
+    },
+    "area": {
+      "description": "Where in the game this happens: a slug from content/areas.yml. Groups the video on /tricks/.",
+      "$ref": "common.schema.json#/$defs/slug"
     }
   },
   "allOf": [

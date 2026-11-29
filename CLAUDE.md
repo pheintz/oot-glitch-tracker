@@ -84,6 +84,7 @@ npm run screen:build -- dumps/<date> [--refs dumps/<date>/refs.enriched.json]  #
 npm run screen:load -- dumps/<date>      # into the local review DB (re-runnable; keeps decisions)
 npm run screen                           # local review app: http://localhost:8788/review/
 npm run screen:publish -- dumps/<date>   # approved → content/evidence + content/feed, validated; then commit
+npm run tag-areas -- --dumps dumps/<date> [--set <evidence-or-video-id>=<area>]...  # fill missing `area:`
 # Remake check: title/description markers (Remake, OoT26, Ocarina of Time 2026), listed on zsr.gg/oot2026,
 # or the thumbnail compared with confirmed remake footage. Speedrun VODs, playthroughs and streams are excluded.
 
@@ -100,6 +101,12 @@ cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
 - One file per glitch (`glitches/<slug>.yml`, filename = slug) and per evidence item
   (`evidence/<id>.yml`, filename = id). Feed files are `feed/<YYYY-MM>.yml`. Anything else in
   `content/` fails validation.
+- `areas.yml` lists the areas `/tricks/` groups videos by. Names and slugs follow ZSR's oot2026
+  pages, and `zsr` is the page path. Evidence `area:` must be one of them. Areas are assigned in
+  this order: the video's ZSR page, then a whole-word alias in the title, then one in the
+  description (`scripts/lib/areas.ts`). `screen:publish` sets it on export. If none of those says
+  where a video happens, leave it out ("Not sorted yet") and ask the owner. Never guess a remake
+  location.
 - IDs are `gl_`/`ev_` + a 26-character ULID from `npm run id`. The design doc's short example IDs
   don't validate.
 - Quote version strings (`"1.0.0"`). Timestamps are UTC with a trailing `Z`. Dates are `YYYY-MM-DD`.

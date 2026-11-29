@@ -12,6 +12,7 @@ import type { Loader } from "astro/loaders";
 import { type Report, validateContent } from "../../scripts/lib/content.ts";
 import { loadSchemas } from "../../scripts/lib/schemas.ts";
 import {
+  areasItemSchema,
   evidenceSchema,
   feedItemSchema,
   glitchSchema,
@@ -27,6 +28,7 @@ const entryId: Record<Kind, (data: Record<string, unknown>) => string> = {
   evidence: (d) => String(d.id),
   feed: (d) => String(d.evidence),
   versions: (d) => String(d.version),
+  areas: (d) => String(d.slug),
 };
 
 function contentLoader(kind: Kind): Loader {
@@ -74,4 +76,5 @@ export const collections = {
   evidence: defineCollection({ loader: contentLoader("evidence"), schema: evidenceSchema }),
   feed: defineCollection({ loader: contentLoader("feed"), schema: feedItemSchema }),
   versions: defineCollection({ loader: contentLoader("versions"), schema: versionsItemSchema }),
+  areas: defineCollection({ loader: contentLoader("areas"), schema: areasItemSchema }),
 };

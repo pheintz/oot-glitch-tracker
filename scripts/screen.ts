@@ -36,6 +36,8 @@ type Video = {
   flags?: string[];
   start_s?: number | null;
   why?: string;
+  /** The ZSR page that links this video, if any (used to pick its area on export). */
+  zsr_page?: string | null;
 };
 type Ref = {
   kind: string;
@@ -86,7 +88,7 @@ function classify(dump: Record<string, Video[]>, refs: Ref[]) {
   const seen = new Set<string>();
   const put = (g: keyof typeof groups, v: Video, why: string) => {
     seen.add(v.id);
-    groups[g].push({ ...v, why });
+    groups[g].push({ ...v, why, zsr_page: zsr.get(v.id)?.page ?? null });
   };
 
   for (const [channel, videos] of Object.entries(dump)) {

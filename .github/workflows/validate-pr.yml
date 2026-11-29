@@ -101,7 +101,7 @@ jobs:
       - name: Install Chromium for Playwright
         working-directory: site
         run: npx playwright install --with-deps chromium
-      - name: Smoke test (home, glitch page, search by alias, escaping, embeds, internal links)
+      - name: Smoke test (home, glitch page, search by alias, escaping, embeds, tricks by area, internal links)
         run: npm run test:e2e -w site
         env:
           OGT_CONTENT_DIR: tests/fixtures/content

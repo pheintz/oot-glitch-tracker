@@ -20,7 +20,8 @@
     "screen:build": "tsx scripts/gen-edge.ts && tsx scripts/screen.ts build",
     "screen:load": "tsx scripts/gen-edge.ts && tsx scripts/screen.ts load",
     "screen": "npm run dev:review -w edge -- --port 8788",
-    "screen:publish": "tsx scripts/gen-edge.ts && tsx scripts/screen.ts publish"
+    "screen:publish": "tsx scripts/gen-edge.ts && tsx scripts/screen.ts publish",
+    "tag-areas": "tsx scripts/tag-areas.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",

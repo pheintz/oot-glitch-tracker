@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type { RawItem } from "../edge/src/generated/schemas.ts";
 import { appendFeed, evidenceFor, evidenceYaml } from "../edge/src/lib/content-files.ts";
+import { type Area, guessArea } from "./lib/areas.ts";
 import { validateContent } from "./lib/content.ts";
 import { loadSchemas, REPO_ROOT } from "./lib/schemas.ts";
 import { newId } from "./lib/ulid.ts";
@@ -33,6 +34,8 @@ type DumpVideo = {
   description: string;
   /** Where the trick starts, when a source (e.g. a ZSR page) links to a timestamp. */
   start_s?: number | null;
+  /** The ZSR page that links this video, if any. */
+  zsr_page?: string | null;
 };
 
 const { values } = parseArgs({
@@ -101,6 +104,11 @@ for (const f of existsSync(evidenceDir) ? readdirSync(evidenceDir) : []) {
   if (id) existingUrls.add(id);
 }
 
+const areasFile = join(contentDir, "areas.yml");
+const areas = existsSync(areasFile)
+  ? (loadYaml(readFileSync(areasFile, "utf8")).data as Area[])
+  : [];
+
 const approvedAt = `${new Date().toISOString().slice(0, 19)}Z`;
 const month = approvedAt.slice(0, 7);
 const feedItems: { evidence: string; approved_at: string; blurb?: string }[] = [];
@@ -128,6 +136,12 @@ for (const v of picks(values.pick)) {
   };
   const evidence = evidenceFor(item, newId("ev"));
   if (v.start_s) evidence.timestamp_s = v.start_s;
+  const area = guessArea(areas, {
+    title: v.title,
+    description: v.description,
+    zsrPage: v.zsr_page,
+  }).slug;
+  if (area) evidence.area = area;
   writeFileSync(join(evidenceDir, `${evidence.id}.yml`), evidenceYaml(evidence));
   const number = String(all.indexOf(v) + 1);
   const blurb = blurbs.get(number) ?? blurbs.get(v.id);

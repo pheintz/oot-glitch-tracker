@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remake.soh.tools/schema/areas.schema.json",
+  "title": "Areas",
+  "description": "content/areas.yml: places in the remake (following ZSR's oot2026 pages), used to group tricks and evidence. Evidence may name one with `area`.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["slug", "name", "group"],
+    "properties": {
+      "slug": { "$ref": "common.schema.json#/$defs/slug" },
+      "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+      "group": { "enum": ["overworld", "dungeon", "boss", "general"] },
+      "zsr": {
+        "description": "The matching page under https://www.zsr.gg/oot2026/.",
+        "type": "string",
+        "pattern": "^[a-z-]+/[a-z0-9-]+$"
+      },
+      "aliases": {
+        "description": "Lowercase words or phrases that place a video here when its title contains them.",
+        "type": "array",
+        "items": { "type": "string", "pattern": "^[a-z0-9' -]+$" },
+        "uniqueItems": true
+      }
+    }
+  }
+}

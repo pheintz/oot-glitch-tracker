@@ -1,0 +1,252 @@
+# Areas of the 2026 remake, for grouping tricks and evidence on /tricks/.
+# Names and slugs follow ZSR's oot2026 pages (https://www.zsr.gg/oot2026); `zsr` is that page.
+# `aliases` are lowercase words or phrases that put a video in this area when its title (or,
+# failing that, its description) contains them. scripts/lib/areas.ts does the matching.
+
+# Overworld
+- slug: castle-town
+  name: Hyrule Castle Town
+  group: overworld
+  zsr: area/castle-town
+  aliases: [castle town, market, bombchu bowling, chest minigame, potion shop]
+- slug: death-mountain-trail
+  name: Death Mountain Trail
+  group: overworld
+  zsr: area/death-mountain-trail
+  aliases: [death mountain trail, dmt]
+- slug: death-mountain-crater
+  name: Death Mountain Crater
+  group: overworld
+  zsr: area/dmc
+  aliases: [death mountain crater, dmc]
+- slug: evil-desert-colossus
+  name: Evil Desert Colossus
+  group: overworld
+  zsr: area/evil-desert-colossus
+  aliases: [desert colossus, colossus]
+- slug: gerudo-fortress
+  name: Gerudo Fortress
+  group: overworld
+  zsr: area/gerudo-fortress
+  aliases: [gerudo fortress]
+- slug: gerudo-valley
+  name: Gerudo Valley
+  group: overworld
+  zsr: area/gerudo-valley
+  aliases: [gerudo valley]
+- slug: graveyard
+  name: Graveyard
+  group: overworld
+  zsr: area/graveyard
+  aliases: [graveyard]
+- slug: hyrule-castle
+  name: Hyrule Castle
+  group: overworld
+  zsr: area/hyrule-castle
+  aliases: [hyrule castle, hedge skip]
+- slug: hyrule-field
+  name: Hyrule Field
+  group: overworld
+  zsr: area/hyrule-field
+  aliases: [hyrule field]
+- slug: lon-lon-ranch
+  name: Lon Lon Ranch
+  group: overworld
+  # No ZSR oot2026 page for it (checked 2026-11-28), so no zsr link.
+  aliases: [lon lon ranch, llr]
+- slug: kakariko-village
+  name: Kakariko Village
+  group: overworld
+  zsr: area/kakariko-village
+  aliases: [kakariko, kak gate, kak]
+- slug: kokiri-forest
+  name: Kokiri Forest
+  group: overworld
+  zsr: area/kokiri-forest
+  aliases: [kokiri forest, forest escape, mido]
+- slug: lake-hylia
+  name: Lake Hylia
+  group: overworld
+  zsr: area/lake-hylia
+  aliases: [lake hylia]
+- slug: lost-woods
+  name: Lost Woods
+  group: overworld
+  zsr: area/lost-woods
+  aliases: [lost woods]
+- slug: mirage-desert
+  name: Mirage Desert
+  group: overworld
+  zsr: area/mirage-desert
+  aliases: [mirage desert, wasteland]
+- slug: sacred-grove
+  name: Sacred Grove
+  group: overworld
+  zsr: area/sacred-grove
+  aliases: [sacred grove, wolfos maze, sacred forest meadow]
+- slug: zora-domain
+  name: Zora Domain
+  group: overworld
+  zsr: area/zora-domain
+  aliases: [zora domain, zora's domain, zd]
+- slug: zora-fountain
+  name: Zora Fountain
+  group: overworld
+  zsr: area/zora-fountain
+  aliases: [zora fountain, zora's fountain]
+- slug: zora-river
+  name: Zora River
+  group: overworld
+  zsr: area/zora-river
+  aliases: [zora river, zora's river, zr]
+
+# Dungeons
+- slug: bottom-of-the-well
+  name: Bottom of the Well
+  group: dungeon
+  zsr: dungeon/bottom-of-the-well
+  aliases: [bottom of the well, botw]
+- slug: dodongo-cavern
+  name: Dodongo Cavern
+  group: dungeon
+  zsr: dungeon/dodongo-cavern
+  aliases: [dodongo cavern, dodongo's cavern, dodongos cavern, dc]
+- slug: fire-temple
+  name: Fire Temple
+  group: dungeon
+  zsr: dungeon/fire-temple
+  aliases: [fire temple]
+- slug: forest-temple
+  name: Forest Temple
+  group: dungeon
+  zsr: dungeon/forest-temple
+  aliases: [forest temple, forest bk, forest basement]
+- slug: gerudo-proving-ground
+  name: Gerudo Proving Ground
+  group: dungeon
+  zsr: dungeon/gerudo-proving-ground
+  aliases: [gerudo proving ground, gpg, gerudo training ground, gtg]
+- slug: great-deku-tree
+  name: Great Deku Tree
+  group: dungeon
+  zsr: dungeon/great-deku-tree
+  aliases: [great deku tree, deku tree, b1 skip]
+- slug: ice-cavern
+  name: Ice Cavern
+  group: dungeon
+  zsr: dungeon/ice-cavern
+  aliases: [ice cavern]
+- slug: inside-ganondorfs-castle
+  name: Inside Ganondorf's Castle
+  group: dungeon
+  zsr: dungeon/inside-ganondorfs-castle
+  aliases: [ganon's castle, ganons castle, ganondorf's castle, trials, trial, tower collapse, collapse]
+- slug: lord-jabu-jabus-belly
+  name: Lord Jabu-Jabu's Belly
+  group: dungeon
+  zsr: dungeon/lord-jabu-jabus-belly
+  aliases: [jabu]
+- slug: shadow-temple
+  name: Shadow Temple
+  group: dungeon
+  zsr: dungeon/shadow-temple
+  aliases: [shadow temple, shadow bk]
+- slug: spirit-temple
+  name: Spirit Temple
+  group: dungeon
+  zsr: dungeon/spirit-temple
+  aliases: [spirit temple, spirit bk, spirit climb]
+- slug: water-temple
+  name: Water Temple
+  group: dungeon
+  zsr: dungeon/water-temple
+  aliases: [water temple]
+
+# Bosses (a dungeon or area in the same title wins: "Fire Temple … to Flare Dancer" is Fire Temple)
+- slug: barinade
+  name: Barinade
+  group: boss
+  zsr: boss/barinade
+  aliases: [barinade]
+- slug: big-octo
+  name: Big Octo
+  group: boss
+  zsr: boss/big-octo
+  aliases: [big octo]
+- slug: bongo-bongo
+  name: Bongo Bongo
+  group: boss
+  zsr: boss/bongo-bongo
+  aliases: [bongo]
+- slug: dark-link
+  name: Dark Link
+  group: boss
+  zsr: boss/dark-link
+  aliases: [dark link]
+- slug: dead-hand
+  name: Dead Hand
+  group: boss
+  zsr: boss/dead-hand
+  aliases: [dead hand]
+- slug: flare-dancer
+  name: Flare Dancer
+  group: boss
+  zsr: boss/flare-dancer
+  aliases: [flare dancer]
+- slug: ganon
+  name: Ganon
+  group: boss
+  zsr: boss/ganon
+  aliases: [ganon]
+- slug: ganondorf
+  name: Ganondorf
+  group: boss
+  zsr: boss/ganondorf
+  aliases: [ganondorf]
+- slug: gohma
+  name: Gohma
+  group: boss
+  zsr: boss/gohma
+  aliases: [gohma]
+- slug: iron-knuckle
+  name: Iron Knuckle
+  group: boss
+  zsr: boss/iron-knuckle
+  aliases: [iron knuckle]
+- slug: king-dodongo
+  name: King Dodongo
+  group: boss
+  zsr: boss/king-dodongo
+  aliases: [king dodongo]
+- slug: morpha
+  name: Morpha
+  group: boss
+  zsr: boss/morpha
+  aliases: [morpha]
+- slug: phantom-ganon
+  name: Phantom Ganon
+  group: boss
+  zsr: boss/phantom-ganon
+  aliases: [phantom ganon]
+- slug: twinrova
+  name: Twinrova
+  group: boss
+  zsr: boss/twinrova
+  aliases: [twinrova, twin rova]
+- slug: volvagia
+  name: Volvagia
+  group: boss
+  zsr: boss/volvagia
+  aliases: [volvagia]
+
+# Techniques and general (not a place)
+- slug: techniques
+  name: Techniques
+  group: general
+  zsr: tech/actor-jump
+  aliases: []
+- slug: general
+  name: General
+  group: general
+  zsr: general/general-tips
+  aliases: [run vs roll, fast song, instant aim, movement speed]

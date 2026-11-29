@@ -1,0 +1,12 @@
+- slug: kokiri-forest
+  name: Kokiri Forest
+  group: overworld
+  zsr: area/kokiri-forest
+  aliases: [kokiri forest, mido]
+- slug: twinrova
+  name: Twinrova
+  group: boss
+- slug: general
+  name: General
+  group: general
+  aliases: []

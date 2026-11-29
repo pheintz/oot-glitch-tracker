@@ -160,6 +160,20 @@ describe("cross-file rules", () => {
     });
   });
 
+  describe("areas", () => {
+    const fixtureVideo = "evidence/ev_01M6WJQ7YJ01DDNEWW61YCDPQY.yml";
+
+    it("evidence must name an area that exists in areas.yml", () => {
+      edit(fixtureVideo, "area: kokiri-forest", "area: goron-city");
+      expect(messages(run().errors)).toMatch(/area "goron-city" is not in content\/areas\.yml/);
+    });
+
+    it("an alias can belong to only one area", () => {
+      edit("areas.yml", "aliases: [lost woods]", "aliases: [lost woods, mido]");
+      expect(messages(run().errors)).toMatch(/alias "mido" is also used by kokiri-forest/);
+    });
+  });
+
   describe("warnings", () => {
     it("first_seen should equal the earliest evidence", () => {
       edit(GLITCH, "first_seen: 2026-11-07T00:00:00Z", "first_seen: 2026-11-08T00:00:00Z");
