@@ -16,16 +16,10 @@ const total = data.evidence.size;
 const zsrUrl = (path: string | undefined) => (path ? `https://www.zsr.gg/oot2026/${path}` : null);
 const anchor = (slug: string | undefined) => (slug ? `area-${slug}` : "area-unsorted");
 const areaName = (name: string | undefined) => name ?? "Not sorted yet";
-const areaCount = groups.reduce((n, g) => n + g.areas.filter((x) => x.area).length, 0);
 ---
 
-<Base title="Tricks by area" description="Every trick video for the 2026 Ocarina of Time remake, grouped by area, with search.">
-  <h1>Tricks by area</h1>
-  <p class="lede">
-    {total} trick {total === 1 ? "video" : "videos"} for the 2026 remake in {areaCount}
-    {areaCount === 1 ? "area" : "areas"}. Area names follow
-    <a href="https://www.zsr.gg/oot2026">ZSR's oot2026 guides</a>, which have the written explanations.
-  </p>
+<Base title="Tricks" description="Every trick video for the 2026 Ocarina of Time remake, grouped by area, with search.">
+  <h1>Tricks</h1>
 
   {total === 0 && <p class="empty">No trick videos yet.</p>}
 
