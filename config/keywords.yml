@@ -5,10 +5,16 @@
 
 # Pre-filter: an item from an untracked author must match at least one remake marker
 # (case-insensitive) or it goes to the Filtered tab.
+# "oot26" and "ocarina of time 2026" are what trick channels and ZSR (zsr.gg/oot2026) actually use,
+# seen in the 2026-11-28 channel dump. Some channels also write "NOoT", which is left out on purpose:
+# as a substring it also matches unrelated words.
 remake_markers:
   - remake
   - switch 2
-  - "#oot2026"   # placeholder; replace with the community's actual tag if there is one
+  - oot26
+  - oot 26
+  - oot2026
+  - ocarina of time 2026
 
 # Glitch words: raise extraction priority, and pick which transcript chunks go to the LLM.
 glitch_terms:

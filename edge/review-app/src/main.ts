@@ -237,11 +237,21 @@ function youtubeId(url: string): string | null {
   return m?.[1] ?? null;
 }
 
+/** "?t=83" / "&t=1m23s" → seconds, so the player starts at the trick. */
+function startSeconds(url: string): number {
+  const t = /[?&](?:t|start)=([0-9hms]+)/.exec(url)?.[1];
+  if (!t) return 0;
+  if (/^\d+s?$/.test(t)) return Number.parseInt(t, 10);
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(t);
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
+}
+
 function embedFor(item: Item): HTMLElement | null {
   const yt = item.source === "youtube" ? youtubeId(item.url) : null;
   if (yt) {
+    const start = startSeconds(item.url);
     return h("iframe", {
-      src: `https://www.youtube-nocookie.com/embed/${yt}`,
+      src: `https://www.youtube-nocookie.com/embed/${yt}${start ? `?start=${start}` : ""}`,
       title: item.title ?? "Video",
       allow: "encrypted-media; picture-in-picture; fullscreen",
       referrerpolicy: "strict-origin-when-cross-origin",
@@ -312,21 +322,35 @@ function card(item: Item, index: number): HTMLElement {
         : null,
       h("span", {}, when(item.published_at)),
       item.media?.duration_s
-        ? h("span", {}, `${Math.round(item.media.duration_s / 60)} min`)
+        ? h(
+            "span",
+            {},
+            `${Math.floor(item.media.duration_s / 60)}:${String(item.media.duration_s % 60).padStart(2, "0")}`,
+          )
         : null,
     ),
     item.text && item.title
       ? h("p", { class: "text" }, item.text.slice(0, focused ? 1200 : 240))
       : null,
     item.text && !item.title ? h("blockquote", { class: "text" }, item.text) : null,
-    item.submitted_by
+    item.submitted_by === "screening"
+      ? item.submit_note && item.review_state !== "filtered"
+        ? h("p", { class: "note good" }, `Why: ${item.submit_note}`)
+        : null
+      : item.submitted_by
+        ? h(
+            "p",
+            { class: "note" },
+            `Submitted by ${item.submitted_by}${item.submit_note ? `: “${item.submit_note}”` : ""}`,
+          )
+        : null,
+    item.filter_reason
       ? h(
           "p",
           { class: "note" },
-          `Submitted by ${item.submitted_by}${item.submit_note ? `: “${item.submit_note}”` : ""}`,
+          `${item.submitted_by === "screening" ? "Excluded" : "Filtered"}: ${item.filter_reason}`,
         )
       : null,
-    item.filter_reason ? h("p", { class: "note" }, `Filtered: ${item.filter_reason}`) : null,
     d && d.action === "deny"
       ? h("p", { class: "note bad" }, `Denied: ${d.reason?.replace("_", " ")}`)
       : null,

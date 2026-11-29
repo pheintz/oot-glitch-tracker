@@ -39,9 +39,15 @@ async function build(): Promise<SiteData> {
   const evidence = new Map(e.map((x) => [x.data.id, x.data]));
   const versions = v.map((x) => x.data).sort((a, b) => compareVersions(a.version, b.version));
   const glitchById = new Map(glitches.map((x) => [x.id, x]));
+  // Newest approval first; within one batch (same approval time), newest video first.
+  const published = (id: string) => evidence.get(id)?.published_at ?? "";
   const feed = f
     .map((x) => x.data)
-    .sort((a, b) => b.approved_at.localeCompare(a.approved_at))
+    .sort(
+      (a, b) =>
+        b.approved_at.localeCompare(a.approved_at) ||
+        published(b.evidence).localeCompare(published(a.evidence)),
+    )
     .flatMap((item): FeedEntry[] => {
       const ev = evidence.get(item.evidence);
       // The validator guarantees the reference; this only satisfies the type checker.

@@ -10,6 +10,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# yt-dlp: channel listings now (media/channel_dump.py), captions/audio in Phase 3.
+media = ["yt-dlp>=2026.11.23"]
 dev = [
   "pytest>=8.3",
   "ruff>=0.8",
@@ -45,3 +47,7 @@ strict = true
 files = ["shared", "bot", "ingest", "media", "extract", "tests", "../config/limits.py"]
 mypy_path = ".."
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["yt_dlp", "yt_dlp.*"]
+ignore_missing_imports = true

@@ -15,7 +15,12 @@
     "id": "tsx scripts/new-id.ts",
     "check": "npm run validate && npm run lint && npm run typecheck && npm test",
     "site:build": "npm run build -w site",
-    "site:dev": "npm run dev -w site"
+    "site:dev": "npm run dev -w site",
+    "publish-dump": "tsx scripts/gen-edge.ts && tsx scripts/publish-dump.ts",
+    "screen:build": "tsx scripts/gen-edge.ts && tsx scripts/screen.ts build",
+    "screen:load": "tsx scripts/gen-edge.ts && tsx scripts/screen.ts load",
+    "screen": "npm run dev:review -w edge -- --port 8788",
+    "screen:publish": "tsx scripts/gen-edge.ts && tsx scripts/screen.ts publish"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",

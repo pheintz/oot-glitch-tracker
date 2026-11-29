@@ -76,6 +76,17 @@ npm run typecheck -w edge         # Workers + review app
 npm run dev:review -w edge        # local review app on :8787 (needs edge/.dev.vars DEV_BYPASS_ACCESS=true
                                   # and `npx wrangler d1 migrations apply ogt --local -c wrangler.review.jsonc`)
 
+# Video screening before the Workers are live (no API key; yt-dlp metadata only).
+# Everything lands in dumps/<date>/ (gitignored working data). Only owner-approved videos are published.
+cd worker && .venv/Scripts/python -m media.channel_dump @handle @other --out ../dumps/<date>
+cd worker && .venv/Scripts/python -m media.enrich_videos refs.json --out refs.enriched.json  # e.g. ZSR-linked videos
+npm run screen:build -- dumps/<date> [--refs dumps/<date>/refs.enriched.json]  # candidates.json + review.md
+npm run screen:load -- dumps/<date>      # into the local review DB (re-runnable; keeps decisions)
+npm run screen                           # local review app: http://localhost:8788/review/
+npm run screen:publish -- dumps/<date>   # approved → content/evidence + content/feed, validated; then commit
+# Remake check: title/description markers (Remake, OoT26, Ocarina of Time 2026), listed on zsr.gg/oot2026,
+# or the thumbnail compared with confirmed remake footage. Speedrun VODs, playthroughs and streams are excluded.
+
 cd worker && .venv/Scripts/python -m pytest      # same fixtures through Python jsonschema
 cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy
 ```

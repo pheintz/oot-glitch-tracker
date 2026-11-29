@@ -34,3 +34,6 @@ site/playwright-report/
 edge/src/generated/
 edge/review-app/dist/
 edge/.wrangler/
+
+# Channel dumps (media/channel_dump.py): working data, not content
+dumps/
