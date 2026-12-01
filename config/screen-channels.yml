@@ -1,0 +1,50 @@
+# YouTube channels the owner asked to have scanned for remake trick videos, kept so they can be
+# rescanned with one command (CLAUDE.md, "Video screening"):
+#
+#   cd worker && .venv/Scripts/python -m media.channel_dump --channels-file ../config/screen-channels.yml --out ../dumps/<date>
+#
+# Add a channel when the owner names a new one. `url` is what gets fetched (a @handle or
+# /channel/UC... URL); `name` is the channel's display name, for reading this file. A rescan only
+# finds uploads; every new one still gets the remake check before it's recommended. Some of these
+# channels post classic OoT as well.
+channels:
+  - name: Photon
+    url: https://www.youtube.com/@purplephoton6
+    note: also given as /channel/UClyC1nWdexDmPP8PXor2-KQ (same channel)
+  - name: dannyb strats
+    url: https://www.youtube.com/@dannybstrats
+  - name: Taechuk
+    url: https://www.youtube.com/channel/UC61XwBR22MXopowBkmNmdzQ
+  - name: BenjiDZN
+    url: https://www.youtube.com/channel/UCdeNmzYzWOjH5hWfAqA6yrA
+  - name: minimini352 strats
+    url: https://www.youtube.com/channel/UCUQYOY0TKJ2YmVf_WmvG8YQ
+  - name: gymnast86VODS
+    url: https://www.youtube.com/channel/UC8hAG1T0pD7dsjLenvWTXeg
+  - name: LukieMKW
+    url: https://www.youtube.com/channel/UCs2yB-E3r9GqnwFJ-Qar6Uw
+    note: no uploads since the remake's release as of 2026-11-28
+  - name: JKB
+    url: https://www.youtube.com/channel/UCbzfZK7h3B62YEURFMm9Gjg
+  - name: pit142857
+    url: https://www.youtube.com/channel/UChyQna9kw5-7Yx18oojzYEw
+  - name: Iceblue
+    url: https://www.youtube.com/channel/UCJwMOzi8ZlVvcY5Fl7AN8zA
+  - name: TerraNil
+    url: https://www.youtube.com/channel/UCDl1YKrz595QYfF2OXP7R9A
+  - name: Myth197
+    url: https://www.youtube.com/channel/UC15fcnCBid2KyiJRyI7ViFg
+    note: owner pointed at its fast song playing video
+  - name: Jake
+    url: https://www.youtube.com/channel/UC7VLNuFC93FFZ7GYSozV2VA
+  - name: Flampercent
+    url: https://www.youtube.com/channel/UCLszQ3sLeJ9F-xpleox3e-w
+  - name: lloydoot
+    url: https://www.youtube.com/@lloydoot
+  - name: SlaskPrask
+    url: https://www.youtube.com/@SlaskPrask
+  - name: bewildebeest Z
+    url: https://www.youtube.com/channel/UC4z1m-PnHcDmsR-tH2j28aQ
+  - name: zfg2
+    url: https://www.youtube.com/@zfg2879
+    note: most of its uploads predate the remake (classic OoT); check each new one is the remake

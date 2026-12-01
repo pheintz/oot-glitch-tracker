@@ -79,6 +79,8 @@ npm run dev:review -w edge        # local review app on :8787 (needs edge/.dev.v
 # Video screening before the Workers are live (no API key; yt-dlp metadata only).
 # Everything lands in dumps/<date>/ (gitignored working data). Only owner-approved videos are published.
 cd worker && .venv/Scripts/python -m media.channel_dump @handle @other --out ../dumps/<date>
+# Rescan every channel the owner has named so far (config/screen-channels.yml; add new ones there):
+cd worker && .venv/Scripts/python -m media.channel_dump --channels-file ../config/screen-channels.yml --out ../dumps/<date>
 cd worker && .venv/Scripts/python -m media.enrich_videos refs.json --out refs.enriched.json  # e.g. ZSR-linked videos
 npm run screen:build -- dumps/<date> [--refs dumps/<date>/refs.enriched.json]  # candidates.json + review.md
 npm run screen:load -- dumps/<date>      # into the local review DB (re-runnable; keeps decisions)
@@ -87,6 +89,9 @@ npm run screen:publish -- dumps/<date>   # approved → content/evidence + conte
 npm run tag-areas -- --dumps dumps/<date> [--set <evidence-or-video-id>=<area>]...  # fill missing `area:`
 # Remake check: title/description markers (Remake, OoT26, Ocarina of Time 2026), listed on zsr.gg/oot2026,
 # or the thumbnail compared with confirmed remake footage. Speedrun VODs, playthroughs and streams are excluded.
+# screen:build marks every upload from a listed channel "remake confirmed", so do the remake check on a
+# rescan's new uploads before loading them. Already-loaded videos keep the owner's decisions. Anything that
+# fails the check (another game, classic OoT) goes in with screen:build --exclude "<video id>=<reason>".
 
 cd worker && .venv/Scripts/python -m pytest      # same fixtures through Python jsonschema
 cd worker && .venv/Scripts/ruff check . ../config && .venv/Scripts/mypy

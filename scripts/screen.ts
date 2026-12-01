@@ -5,7 +5,9 @@
  *   npm run screen:build -- dumps/2026-11-28 [--refs refs.enriched.json]
  *       Merge a channel dump (worker/media/channel_dump.py) and optional enriched references
  *       (worker/media/enrich_videos.py, e.g. videos linked from zsr.gg) into candidates.json and
- *       review.md: Recommended, Optional, Excluded, each with a reason.
+ *       review.md: Recommended, Optional, Excluded, each with a reason. Add
+ *       --exclude <video id>=<reason> (repeatable) for uploads the checks can't catch, such as
+ *       another game posted by a listed channel; they go to the Filtered tab with that reason.
  *   npm run screen:load -- dumps/2026-11-28
  *       Load the candidates into the local review database (recommended first; excluded ones go
  *       to the Filtered tab). Safe to re-run: existing decisions are kept.
@@ -70,7 +72,12 @@ const dir = resolve(dirArg);
 
 // ---------------------------------------------------------------- build
 
-function classify(dump: Record<string, Video[]>, refs: Ref[]) {
+function classify(
+  dump: Record<string, Video[]>,
+  refs: Ref[],
+  /** Video ID → reason, for uploads the checks can't catch (another game, not the remake). */
+  exclude: Map<string, string>,
+) {
   const groups: Record<"recommended" | "optional" | "excluded", Video[]> = {
     recommended: [],
     optional: [],
@@ -95,7 +102,9 @@ function classify(dump: Record<string, Video[]>, refs: Ref[]) {
     for (const v of videos) {
       const z = zsrNote(v.id);
       const long = (v.duration_s ?? 0) >= LONG;
-      if (/playthrough/i.test(v.title)) put("excluded", v, "playthrough VOD");
+      const excluded = exclude.get(v.id);
+      if (excluded) put("excluded", v, excluded);
+      else if (/playthrough/i.test(v.title)) put("excluded", v, "playthrough VOD");
       else if (v.tab === "streams") put("excluded", v, "stream VOD");
       else if (long && !/oot|ocarina/i.test(`${v.title} ${v.description}`))
         put("excluded", v, "not OoT");
@@ -129,7 +138,9 @@ function classify(dump: Record<string, Video[]>, refs: Ref[]) {
       start_s: start,
     };
     const z = zsrNote(r.id);
-    if (!y || (y.availability && !["public", "unlisted"].includes(y.availability)))
+    const excluded = exclude.get(r.id);
+    if (excluded) put("excluded", v, excluded);
+    else if (!y || (y.availability && !["public", "unlisted"].includes(y.availability)))
       put("excluded", v, "unavailable");
     else if (owner.has(r.id)) put("recommended", v, `owner pick${z ? `; ${z}` : ""}`);
     else if ((v.duration_s ?? 0) >= LONG)
@@ -150,7 +161,16 @@ function build() {
     rest.includes("--refs") && refsPath
       ? (JSON.parse(readFileSync(resolve(refsPath), "utf8")) as Ref[])
       : [];
-  const g = classify(dump, refs);
+  // --exclude <video id>=<reason>, repeatable.
+  const exclude = new Map<string, string>();
+  rest.forEach((a, i) => {
+    if (a !== "--exclude") return;
+    const [id = "", ...why] = (rest[i + 1] ?? "").split("=");
+    if (!/^[\w-]{11}$/.test(id) || !why.join("=").trim())
+      throw new Error(`--exclude ${rest[i + 1] ?? ""}: expected <video id>=<reason>`);
+    exclude.set(id, why.join("=").trim());
+  });
+  const g = classify(dump, refs, exclude);
   writeFileSync(
     join(dir, "candidates.json"),
     JSON.stringify({ Recommended: g.recommended, Optional: g.optional }, null, 2),

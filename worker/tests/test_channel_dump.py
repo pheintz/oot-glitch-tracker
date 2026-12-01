@@ -2,9 +2,20 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
-from media.channel_dump import Video, channel_url, flag, load_keywords, shortlist_md
+import media.channel_dump as cd
+from media.channel_dump import (
+    REPO_ROOT,
+    Video,
+    channel_url,
+    flag,
+    load_channel_list,
+    load_keywords,
+    shortlist_md,
+)
 
 
 @pytest.mark.parametrize(
@@ -64,3 +75,59 @@ def test_shortlist_numbers_videos_across_channels() -> None:
     )
     assert row in md
     assert "| 2 | 2026-11-20 |" in md
+
+
+def test_the_owners_channel_list_loads() -> None:
+    urls = load_channel_list(REPO_ROOT / "config" / "screen-channels.yml")
+    assert len(urls) >= 18
+    assert len(set(urls)) == len(urls)
+    assert all(u.startswith("https://www.youtube.com/") for u in urls)
+
+
+@pytest.mark.parametrize(
+    ("body", "error"),
+    [
+        ("channels: []\n", "non-empty"),
+        ("channels:\n  - url: https://www.youtube.com/@a\n", "needs a `name`"),
+        ("channels:\n  - name: A\n", "needs a `name`"),
+        (
+            "channels:\n  - {name: A, url: '@a'}\n  - {name: B, url: 'https://youtube.com/@a/videos'}\n",
+            "listed twice",
+        ),
+        (
+            "channels:\n  - {name: A, url: 'https://www.youtube.com/watch?v=AAAAAAAAAAA'}\n",
+            "not a YouTube channel",
+        ),
+    ],
+)
+def test_channel_list_rejects_bad_entries(tmp_path: Path, body: str, error: str) -> None:
+    f = tmp_path / "channels.yml"
+    f.write_text(body, encoding="utf-8")
+    with pytest.raises(ValueError, match=error):
+        load_channel_list(f)
+
+
+def test_main_scans_the_list_then_extra_channels_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    f = tmp_path / "channels.yml"
+    f.write_text("channels:\n  - {name: A, url: '@a'}\n  - {name: B, url: '@b'}\n", "utf-8")
+    scanned: list[str] = []
+
+    def fake_dump(arg: str, *_: object) -> list[Video]:
+        scanned.append(arg)
+        return []
+
+    monkeypatch.setattr(cd, "dump_channel", fake_dump)
+    assert cd.main(["@c", "@a", "--channels-file", str(f), "--out", str(tmp_path / "out")]) == 0
+    assert scanned == [
+        "https://www.youtube.com/@a",
+        "https://www.youtube.com/@b",
+        "https://www.youtube.com/@c",
+    ]
+    assert (tmp_path / "out" / "dump.json").exists()
+
+
+def test_main_needs_some_channel(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        cd.main(["--out", str(tmp_path)])

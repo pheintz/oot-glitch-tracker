@@ -7,6 +7,8 @@ Nothing here publishes anything; scripts/publish-dump.ts does that for approved 
 
     cd worker
     .venv/Scripts/python -m media.channel_dump @SomeRunner @Other --out ../dumps/2026-11-28
+    .venv/Scripts/python -m media.channel_dump --channels-file ../config/screen-channels.yml \
+        --out ../dumps/2026-12-05
 
 Metadata only: no video or audio is downloaded.
 """
@@ -89,6 +91,23 @@ def channel_url(arg: str) -> str:
 def load_keywords() -> dict[str, list[str]]:
     data = yaml.safe_load((REPO_ROOT / "config" / "keywords.yml").read_text(encoding="utf-8"))
     return {k: [str(x).lower() for x in v] for k, v in data.items() if isinstance(v, list)}
+
+
+def load_channel_list(path: Path) -> list[str]:
+    """Channel URLs from a list such as config/screen-channels.yml (`channels: [{name, url}]`)."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    entries = data.get("channels") if isinstance(data, dict) else None
+    if not isinstance(entries, list) or not entries:
+        raise ValueError(f"{path}: expected a non-empty `channels:` list")
+    urls: list[str] = []
+    for i, e in enumerate(entries):
+        if not (isinstance(e, dict) and isinstance(e.get("name"), str) and e.get("url")):
+            raise ValueError(f"{path}: channels[{i}] needs a `name` and a `url`")
+        url = channel_url(str(e["url"]))  # anything that isn't a channel link raises here
+        if url in urls:
+            raise ValueError(f"{path}: {url} is listed twice")
+        urls.append(url)
+    return urls
 
 
 # Speedrun VODs run long; trick demonstrations are short. A hint, not a rule.
@@ -283,7 +302,12 @@ def main(argv: Iterable[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    p.add_argument("channels", nargs="+", help="@handle, channel ID or channel URL")
+    p.add_argument("channels", nargs="*", help="@handle, channel ID or channel URL")
+    p.add_argument(
+        "--channels-file",
+        type=Path,
+        help="a channel list such as ../config/screen-channels.yml (scanned first)",
+    )
     p.add_argument(
         "--since",
         type=date.fromisoformat,
@@ -298,9 +322,16 @@ def main(argv: Iterable[str] | None = None) -> int:
     )
     args = p.parse_args(list(argv) if argv is not None else None)
 
+    channels = load_channel_list(args.channels_file) if args.channels_file else []
+    for ch in args.channels:
+        if channel_url(ch) not in channels:
+            channels.append(channel_url(ch))
+    if not channels:
+        p.error("give channels, --channels-file, or both")
+
     keywords = load_keywords()
     by_channel: dict[str, list[Video]] = {}
-    for ch in args.channels:
+    for ch in channels:
         videos = dump_channel(ch, args.since, args.max_per_tab, keywords)
         by_channel[videos[0].channel if videos else ch] = videos
         print(f"  kept {len(videos)} uploads since {args.since}", file=sys.stderr)
