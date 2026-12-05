@@ -34,6 +34,11 @@
   group: overworld
   zsr: area/gerudo-valley
   aliases: [gerudo valley]
+- slug: goron-city
+  name: Goron City
+  group: overworld
+  # No ZSR oot2026 page for it (checked 2026-12-05), so no zsr link.
+  aliases: [goron city]
 - slug: graveyard
   name: Graveyard
   group: overworld
