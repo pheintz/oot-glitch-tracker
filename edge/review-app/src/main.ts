@@ -518,15 +518,15 @@ function askDenyReason(): Promise<string | null> {
         return b;
       }),
     );
-    const onKey = (e: KeyboardEvent) => {
+    dialog.onkeydown = (e) => {
       const n = Number(e.key);
       if (n >= 1 && n <= DENY_REASONS.length) {
         e.preventDefault();
-        dialog.removeEventListener("keydown", onKey);
+        // resolve() closes the dialog, so the page's own 1-6 shortcuts would switch tabs too.
+        e.stopPropagation();
         resolve(DENY_REASONS[n - 1]?.[0] ?? null);
       }
     };
-    dialog.addEventListener("keydown", onKey);
   });
 }
 
