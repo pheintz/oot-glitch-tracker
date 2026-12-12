@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "-w", "site", "--", "--port", "4321"],
       "port": 4321
+    },
+    {
+      "name": "screen-review",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "screen"],
+      "port": 8788
     }
   ]
 }
