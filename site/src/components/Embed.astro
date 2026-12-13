@@ -1,7 +1,7 @@
 ---
 /**
  * Click-to-load player. Until the visitor clicks, this is a plain link to the original, with no
- * requests to YouTube or Twitch. Without JavaScript it stays a link.
+ * requests to YouTube, Twitch or X. Without JavaScript it stays a link.
  */
 import { embedFor } from "../lib/embed.ts";
 
@@ -12,7 +12,7 @@ interface Props {
 }
 const { url, title, timestampS } = Astro.props;
 const embed = embedFor(url, timestampS);
-const provider = embed?.kind === "youtube" ? "YouTube" : "Twitch";
+const provider = embed && { youtube: "YouTube", twitch: "Twitch", x: "X" }[embed.kind];
 ---
 
 {
@@ -23,6 +23,7 @@ const provider = embed?.kind === "youtube" ? "YouTube" : "Twitch";
       data-video-id={embed.kind === "youtube" ? embed.videoId : undefined}
       data-start={embed.kind === "youtube" ? String(embed.start) : undefined}
       data-clip={embed.kind === "twitch" ? embed.clip : undefined}
+      data-post-id={embed.kind === "x" ? embed.postId : undefined}
     >
       <a class="embed-placeholder" href={url} data-embed-trigger data-title={title}>
         <span class="embed-play" aria-hidden="true">
@@ -54,6 +55,8 @@ const provider = embed?.kind === "youtube" ? "YouTube" : "Twitch";
       iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(d.videoId)}?autoplay=1${start > 0 ? `&start=${start}` : ""}`;
     } else if (d.embedKind === "twitch" && d.clip) {
       iframe.src = `https://clips.twitch.tv/embed?clip=${encodeURIComponent(d.clip)}&parent=${encodeURIComponent(location.hostname)}&autoplay=true`;
+    } else if (d.embedKind === "x" && d.postId) {
+      iframe.src = `https://x.com/i/videos/tweet/${encodeURIComponent(d.postId)}`;
     } else return;
     iframe.title = trigger.dataset.title ?? "Video";
     iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";

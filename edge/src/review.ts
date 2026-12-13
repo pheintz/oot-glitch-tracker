@@ -31,10 +31,10 @@ app.get("/review/*", async (c) => {
   out.headers.set("Cache-Control", "no-store");
   out.headers.set("X-Frame-Options", "DENY");
   out.headers.set("Referrer-Policy", "same-origin");
-  // The app only talks to its own /api; embeds come from YouTube (no-cookie) and Twitch.
+  // The app only talks to its own /api; embeds come from YouTube (no-cookie), Twitch and X.
   out.headers.set(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' https://i.ytimg.com data:; frame-src https://www.youtube-nocookie.com https://clips.twitch.tv; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; img-src 'self' https://i.ytimg.com data:; frame-src https://www.youtube-nocookie.com https://clips.twitch.tv https://x.com; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'",
   );
   return out;
 });

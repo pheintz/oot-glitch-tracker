@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { ingest } from "../src/lib/items.ts";
+import { ingest, updatePayload } from "../src/lib/items.ts";
 import review from "../src/review.ts";
 import { call, resetDb, video } from "./helpers.ts";
 
@@ -99,6 +99,32 @@ describe("feed and decisions", () => {
     const res = await post(`/api/feed/${a.id}/decision`, { action: "deny", reason: "fake" });
     expect(res.status).toBe(409);
     expect(((await res.json()) as { error: string }).error).toMatch(/already published/);
+  });
+
+  it("retitles an item, and a later refresh from the source keeps the new title", async () => {
+    const a = await ingest(env.DB, video("AAAAAAAAAAA", { title: "remake A" }));
+    const path = `/api/feed/${a.id}/title`;
+    expect((await post(path, { title: "  " }, "PUT")).status).toBe(400);
+    expect((await post(path, { title: "x".repeat(301) }, "PUT")).status).toBe(400);
+    expect((await post("/api/feed/ri_none/title", { title: "x" }, "PUT")).status).toBe(404);
+    expect((await post(path, { title: " Ledge  clip " }, "PUT")).status).toBe(200);
+
+    await ingest(env.DB, video("AAAAAAAAAAA", { title: "remake A, renamed", text: "new text" }));
+    await updatePayload(env.DB, a.id, video("AAAAAAAAAAA", { title: "remake A again", text: "t" }));
+    const row = await env.DB.prepare("SELECT title, payload_json FROM raw_items").first<{
+      title: string;
+      payload_json: string;
+    }>();
+    expect(row?.title).toBe("Ledge clip");
+    expect(JSON.parse(row?.payload_json ?? "{}")).toMatchObject({ title: "Ledge clip", text: "t" });
+
+    await post(`/api/feed/${a.id}/decision`, { action: "approve" });
+    const published = (commit: string) =>
+      env.DB.prepare("UPDATE feed_decisions SET published_commit = ?").bind(commit).run();
+    await published("local-export");
+    expect((await post(path, { title: "Better" }, "PUT")).status).toBe(200);
+    await published("abc123");
+    expect((await post(path, { title: "Too late" }, "PUT")).status).toBe(409);
   });
 
   it("'Later' items come back to the inbox after 24 h", async () => {

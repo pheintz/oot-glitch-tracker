@@ -86,7 +86,8 @@ test.describe("fixture content only", () => {
   test("embeds load only after a click", async ({ page }) => {
     const thirdParty: string[] = [];
     page.on("request", (r) => {
-      if (/youtube|ytimg|twitch/.test(new URL(r.url()).hostname)) thirdParty.push(r.url());
+      if (/youtube|ytimg|twitch|twimg|(^|\.)x\.com$/.test(new URL(r.url()).hostname))
+        thirdParty.push(r.url());
     });
     await page.route(/youtube-nocookie\.com/, (route) => route.abort());
     await page.goto("/latest/");

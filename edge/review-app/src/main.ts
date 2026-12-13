@@ -70,6 +70,7 @@ const SOURCE_LABEL: Record<string, string> = {
   bluesky: "Bluesky",
   reddit: "Reddit",
   src: "speedrun.com",
+  x: "X",
 };
 
 // ---------------------------------------------------------------- tiny DOM helpers
@@ -268,6 +269,14 @@ function embedFor(item: Item): HTMLElement | null {
       allow: "fullscreen",
     });
   }
+  const post = item.source === "x" ? /\/status\/(\d+)/.exec(item.url)?.[1] : null;
+  if (post) {
+    return h("iframe", {
+      src: `https://x.com/i/videos/tweet/${post}`,
+      title: item.title ?? "Video",
+      allow: "encrypted-media; picture-in-picture; fullscreen",
+    });
+  }
   return null;
 }
 
@@ -389,6 +398,7 @@ function card(item: Item, index: number): HTMLElement {
             ["new", "New glitch (n)"],
             ["deny", "Deny (d)"],
             ["later", "Later (l)"],
+            ["retitle", "Retitle (r)"],
             ["inbox", "Undo (u)"],
           ].map(([act, label]) => h("button", { type: "button", "data-act": act }, label)),
         )
@@ -544,6 +554,37 @@ function askBlurb(): Promise<string | null> {
       { once: true },
     );
   });
+}
+
+function askTitle(title: string): Promise<string | null> {
+  const dialog = $<HTMLDialogElement>("#dlg-title");
+  const form = dialog.querySelector("form") as HTMLFormElement;
+  const field = dialog.querySelector("input") as HTMLInputElement;
+  field.value = title;
+  const answer = ask<string>(dialog, (resolve) => {
+    form.onsubmit = () => resolve(field.value.trim());
+    (form.querySelector("button[value=cancel]") as HTMLButtonElement).onclick = () => resolve(null);
+  });
+  field.select();
+  return answer;
+}
+
+async function retitle(item: Item) {
+  const title = await askTitle(item.title ?? "");
+  if (!title || title === item.title) return;
+  try {
+    item.title = (
+      await api<{ title: string }>(`/feed/${item.id}/title`, { method: "PUT", body: { title } })
+    ).title;
+    toast(
+      item.decision?.published_commit
+        ? "Title saved. The site gets it with the next publish"
+        : "Title saved",
+    );
+    render();
+  } catch (err) {
+    toast((err as Error).message, true);
+  }
 }
 
 type AttachChoice = { glitch: GlitchHit; edit: boolean };
@@ -904,6 +945,9 @@ document.addEventListener("keydown", async (e) => {
       if (reason) await decide(item, { action: "deny", reason }, "Denied");
       return;
     }
+    case "r":
+      e.preventDefault(); // or the "r" lands in the dialog's text field
+      return retitle(item);
     case "l":
       return decide(item, { action: "later" }, "Snoozed for 24 h");
     case "o":
@@ -944,6 +988,7 @@ document.addEventListener("click", async (e) => {
         new: "n",
         deny: "d",
         later: "l",
+        retitle: "r",
         inbox: "u",
       };
       document.dispatchEvent(new KeyboardEvent("keydown", { key: map[act] ?? "" }));

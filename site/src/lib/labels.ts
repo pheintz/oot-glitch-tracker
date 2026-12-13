@@ -42,6 +42,7 @@ export const KIND: Record<Evidence["kind"], string> = {
   bluesky: "Bluesky",
   reddit: "Reddit",
   src: "speedrun.com",
+  x: "X",
   other: "Link",
 };
 

@@ -1,0 +1,19 @@
+# X accounts the owner asked to have scanned for remake trick videos (CLAUDE.md, "Video screening"):
+#
+#   cd worker && .venv/Scripts/python -m media.x_dump --accounts-file ../config/screen-x-accounts.yml --out ../dumps/<date>-x
+#
+# Only for people who don't post the same videos on YouTube (owner decision, 2026-12-12). Anyone who
+# does goes in config/screen-channels.yml instead, and only their YouTube channel is scanned.
+#
+# Add an account when the owner names a new one. `handle` is the X username without the @. These
+# accounts post other games and everyday videos too, so a scan lists plenty that isn't a remake
+# trick: pick the posts by hand before screening.
+accounts:
+  - name: Gaming Reinvented
+    handle: GamingReinvent
+    note: >-
+      owner added 2026-12-12; has a YouTube channel (UCAB2lywsNN3xbJwVc4strwg), but none of the X
+      clips were on it
+  - name: MA-X
+    handle: 1_2_3_4_GO_HA_N
+    note: owner added 2026-12-12; Japanese

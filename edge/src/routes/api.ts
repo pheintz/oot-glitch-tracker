@@ -212,6 +212,35 @@ api.post("/feed/:id/decision", async (c) => {
   return c.json(result);
 });
 
+/** Retitle an item. Evidence titles are capped at 300 characters (schema/evidence.schema.json). */
+api.put("/feed/:id/title", async (c) => {
+  const body = (await c.req.json()) as { title?: unknown };
+  const title = typeof body.title === "string" ? body.title.replace(/\s+/g, " ").trim() : "";
+  if (!title || title.length > 300)
+    return c.json({ error: "a title needs 1 to 300 characters" }, 400);
+  const id = c.req.param("id");
+  const row = await c.env.DB.prepare(
+    `SELECT r.id, (SELECT published_commit FROM feed_decisions WHERE raw_item_id = r.id
+       ORDER BY decided_at DESC LIMIT 1) AS published
+     FROM raw_items r WHERE r.id = ?`,
+  )
+    .bind(id)
+    .first<{ id: string; published: string | null }>();
+  if (!row) return c.json({ error: "no such item" }, 404);
+  // Videos exported with screen:publish get the new title on its next run. The Worker's own
+  // publisher only writes new files, so it can't change one that's already committed.
+  if (row.published && row.published !== "local-export")
+    return c.json({ error: "already published: change the title in its evidence file" }, 409);
+  const now = nowIso();
+  await c.env.DB.prepare(
+    `UPDATE raw_items SET title = ?, payload_json = json_set(payload_json, '$.title', ?),
+       title_edited_at = ?, updated_at = ? WHERE id = ?`,
+  )
+    .bind(title, title, now, now, id)
+    .run();
+  return c.json({ title });
+});
+
 api.post("/feed/bulk", async (c) => {
   const body = (await c.req.json()) as { ids: string[]; action: Action; reason?: string };
   if (!Array.isArray(body.ids) || body.ids.length === 0 || body.ids.length > 200) {

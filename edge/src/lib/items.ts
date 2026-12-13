@@ -72,12 +72,15 @@ export async function ingest(
     .first<{ id: string; review_state: ReviewState }>();
 
   if (existing) {
-    // Refresh what the source says (title edits, enrichment), never the review state. A filtered
+    // Refresh what the source says (title edits, enrichment), never the review state or a title the
+    // reviewer changed. A filtered
     // item that someone explicitly submits moves to the inbox.
     const promote = existing.review_state === "filtered" && reviewState === "inbox";
     await db
       .prepare(
-        `UPDATE raw_items SET title = ?, url = ?, author_name = ?, payload_json = ?,
+        `UPDATE raw_items SET title = CASE WHEN title_edited_at IS NULL THEN ? ELSE title END,
+           url = ?, author_name = ?,
+           payload_json = CASE WHEN title_edited_at IS NULL THEN ? ELSE json_set(?, '$.title', title) END,
            tracked = MAX(tracked, ?), submitted_by = COALESCE(submitted_by, ?),
            review_state = CASE WHEN ? THEN 'inbox' ELSE review_state END,
            filter_reason = CASE WHEN ? THEN NULL ELSE filter_reason END,
@@ -88,6 +91,7 @@ export async function ingest(
         item.title ?? null,
         item.url,
         item.author.name,
+        JSON.stringify(item),
         JSON.stringify(item),
         item.tracked_source ? 1 : 0,
         opts.submittedBy ?? null,
@@ -158,12 +162,17 @@ export async function updatePayload(db: D1Database, id: string, item: RawItem): 
   const valid = rawItemSchema.parse(item);
   await db
     .prepare(
-      "UPDATE raw_items SET title = ?, author_name = ?, author_handle = COALESCE(?, author_handle), payload_json = ?, updated_at = ? WHERE id = ?",
+      `UPDATE raw_items SET title = CASE WHEN title_edited_at IS NULL THEN ? ELSE title END,
+         author_name = ?, author_handle = COALESCE(?, author_handle),
+         payload_json = CASE WHEN title_edited_at IS NULL THEN ? ELSE json_set(?, '$.title', title) END,
+         updated_at = ?
+       WHERE id = ?`,
     )
     .bind(
       valid.title ?? null,
       valid.author.name,
       valid.author.source_handle ?? null,
+      JSON.stringify(valid),
       JSON.stringify(valid),
       nowIso(),
       id,

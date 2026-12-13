@@ -8,6 +8,8 @@
  *       review.md: Recommended, Optional, Excluded, each with a reason. Add
  *       --exclude <video id>=<reason> (repeatable) for uploads the checks can't catch, such as
  *       another game posted by a listed channel; they go to the Filtered tab with that reason.
+ *       --titles <file> is a JSON object of video ID → English title for videos in other
+ *       languages; the original title moves to the description.
  *   npm run screen:load -- dumps/2026-11-28
  *       Load the candidates into the local review database (recommended first; excluded ones go
  *       to the Filtered tab). Safe to re-run: existing decisions are kept.
@@ -15,16 +17,21 @@
  *   npm run screen:publish -- dumps/2026-11-28 [--content <dir> to write somewhere else]
  *       Write every approved, not yet exported video to content/ (evidence + Latest entry, with
  *       the blurb you gave), validate, and mark it exported. Review the diff, then commit.
+ *       Titles changed in the review app are used, and also updated on videos exported earlier.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { RawItem } from "../edge/src/generated/schemas.ts";
+import { retitleEvidence } from "./lib/retitle.ts";
 import { REPO_ROOT } from "./lib/schemas.ts";
 import { newId } from "./lib/ulid.ts";
+import { useYoutubeVersions } from "./lib/youtube-versions.ts";
 
 type Video = {
   id: string;
+  /** Where the video is hosted; YouTube when missing (worker/media/x_dump.py sets "x"). */
+  platform?: "youtube" | "x";
   url: string;
   title: string;
   tab: string;
@@ -40,6 +47,8 @@ type Video = {
   why?: string;
   /** The ZSR page that links this video, if any (used to pick its area on export). */
   zsr_page?: string | null;
+  /** The X post this YouTube video stands in for (scripts/lib/youtube-versions.ts). */
+  x_post?: string;
 };
 type Ref = {
   kind: string;
@@ -100,9 +109,10 @@ function classify(
 
   for (const [channel, videos] of Object.entries(dump)) {
     for (const v of videos) {
+      const ids = [v.id, v.x_post ?? ""];
       const z = zsrNote(v.id);
       const long = (v.duration_s ?? 0) >= LONG;
-      const excluded = exclude.get(v.id);
+      const excluded = exclude.get(v.id) ?? exclude.get(v.x_post ?? "");
       if (excluded) put("excluded", v, excluded);
       else if (/playthrough/i.test(v.title)) put("excluded", v, "playthrough VOD");
       else if (v.tab === "streams") put("excluded", v, "stream VOD");
@@ -110,7 +120,8 @@ function classify(
         put("excluded", v, "not OoT");
       // Only long uploads are VODs: a 20-second clip titled "... for 100%" is a trick for that category.
       else if (long) put("excluded", v, v.flags?.includes("run") ? "speedrun VOD" : "long video");
-      else if (owner.has(v.id)) put("recommended", v, `owner pick${z ? `; ${z}` : ""}`);
+      else if (ids.some((id) => owner.has(id)))
+        put("recommended", v, `owner pick${z ? `; ${z}` : ""}`);
       else if (/\(outdated\)/i.test(v.title))
         put("optional", v, `outdated setup${z ? `; ${z}` : ""}`);
       else if (/\b(potential|idea)\b/i.test(v.title)) put("optional", v, "untested idea");
@@ -155,7 +166,13 @@ function classify(
 }
 
 function build() {
-  const dump = JSON.parse(readFileSync(join(dir, "dump.json"), "utf8")) as Record<string, Video[]>;
+  const versionsFile = join(dir, "youtube_versions.json");
+  const dump = useYoutubeVersions(
+    JSON.parse(readFileSync(join(dir, "dump.json"), "utf8")) as Record<string, Video[]>,
+    existsSync(versionsFile)
+      ? (JSON.parse(readFileSync(versionsFile, "utf8")) as Record<string, Video>)
+      : {},
+  );
   const refsPath = rest[rest.indexOf("--refs") + 1];
   const refs =
     rest.includes("--refs") && refsPath
@@ -166,11 +183,23 @@ function build() {
   rest.forEach((a, i) => {
     if (a !== "--exclude") return;
     const [id = "", ...why] = (rest[i + 1] ?? "").split("=");
-    if (!/^[\w-]{11}$/.test(id) || !why.join("=").trim())
+    if (!/^([\w-]{11}|\d{15,20})$/.test(id) || !why.join("=").trim())
       throw new Error(`--exclude ${rest[i + 1] ?? ""}: expected <video id>=<reason>`);
     exclude.set(id, why.join("=").trim());
   });
   const g = classify(dump, refs, exclude);
+  if (rest.includes("--titles")) {
+    const file = rest[rest.indexOf("--titles") + 1];
+    if (!file) throw new Error("--titles needs a JSON file");
+    const titles = JSON.parse(readFileSync(resolve(file), "utf8")) as Record<string, string>;
+    for (const v of [...g.recommended, ...g.optional, ...g.excluded]) {
+      const title = titles[v.id] ?? titles[v.x_post ?? ""];
+      if (!title) continue;
+      // An X post's title is just the start of its text, so it's already in the description.
+      if (v.platform !== "x") v.description = `${v.title}\n\n${v.description}`;
+      v.title = title;
+    }
+  }
   writeFileSync(
     join(dir, "candidates.json"),
     JSON.stringify({ Recommended: g.recommended, Optional: g.optional }, null, 2),
@@ -254,9 +283,10 @@ function load() {
   const rows: string[] = [];
   const add = (v: Video, state: "inbox" | "filtered", score: number) => {
     const url = v.start_s ? `${v.url}&t=${v.start_s}s` : v.url;
+    const source = v.platform ?? "youtube";
     const item: RawItem = {
-      source: "youtube",
-      external_id: `yt:${v.id}`,
+      source,
+      external_id: `${source === "x" ? "x" : "yt"}:${v.id}`,
       url,
       title: v.title.slice(0, 500),
       text: v.description.slice(0, 20000),
@@ -272,7 +302,7 @@ function load() {
     rows.push(
       `INSERT OR IGNORE INTO raw_items (id, source, external_id, url, title, author_name, author_handle, published_at, payload_json, tracked, submitted_by, submit_note, review_state, filter_reason, score, created_at, updated_at) VALUES (${[
         newId("ri"),
-        "youtube",
+        source,
         item.external_id,
         url,
         item.title,
@@ -310,30 +340,63 @@ function load() {
 
 // ---------------------------------------------------------------- publish
 
+/** Titles changed in the review app after their video was exported: update those evidence files. */
+function syncTitles() {
+  const changedSince =
+    "r.title_edited_at IS NOT NULL AND (r.title_exported_at IS NULL OR r.title_exported_at < r.title_edited_at) AND r.id IN (SELECT raw_item_id FROM feed_decisions WHERE published_commit = 'local-export')";
+  const out = d1([
+    "execute",
+    "ogt",
+    "--json",
+    "--command",
+    arg(`SELECT r.id, r.external_id, r.title FROM raw_items r WHERE ${changedSince}`),
+  ]);
+  const rows =
+    (JSON.parse(out) as { results: { id: string; external_id: string; title: string }[] }[])[0]
+      ?.results ?? [];
+  if (rows.length === 0) return;
+  const at = rest.indexOf("--content");
+  const contentDir = resolve((at >= 0 && rest[at + 1]) || join(REPO_ROOT, "content"));
+  for (const line of retitleEvidence(
+    contentDir,
+    new Map(rows.map((r) => [r.external_id, r.title])),
+  ))
+    console.log(`title ${line}`);
+  d1([
+    "execute",
+    "ogt",
+    "--command",
+    arg(
+      `UPDATE raw_items SET title_exported_at = title_edited_at WHERE id IN (${rows.map((r) => sql(r.id)).join(", ")})`,
+    ),
+  ]);
+}
+
 function publish() {
+  d1(["migrations", "apply", "ogt"]);
+  syncTitles();
   const out = d1([
     "execute",
     "ogt",
     "--json",
     "--command",
     arg(
-      "SELECT d.id AS decision, r.external_id, d.blurb FROM feed_decisions d JOIN raw_items r ON r.id = d.raw_item_id WHERE d.action = 'approve' AND d.published_commit IS NULL AND r.submitted_by = 'screening' ORDER BY d.decided_at",
+      "SELECT d.id AS decision, r.external_id, r.title, r.title_edited_at, d.blurb FROM feed_decisions d JOIN raw_items r ON r.id = d.raw_item_id WHERE d.action = 'approve' AND d.published_commit IS NULL AND r.submitted_by = 'screening' ORDER BY d.decided_at",
     ),
   ]);
-  const rows =
+  const waiting =
     (
       JSON.parse(out) as {
-        results: { decision: string; external_id: string; blurb: string | null }[];
+        results: {
+          decision: string;
+          external_id: string;
+          title: string | null;
+          title_edited_at: string | null;
+          blurb: string | null;
+        }[];
       }[]
     )[0]?.results ?? [];
-  if (rows.length === 0) {
-    console.log("No approved videos waiting to be exported.");
-    return;
-  }
-  const ids = rows.map((r) => r.external_id.replace(/^yt:/, ""));
-  const blurbs = rows.flatMap((r) =>
-    r.blurb ? ["--blurb", `${r.external_id.replace(/^yt:/, "")}=${r.blurb}`] : [],
-  );
+  const videoId = (r: { external_id: string }) => r.external_id.replace(/^(yt|x):/, "");
   // Include excluded videos too, in case one was approved from the Filtered tab.
   const cands = JSON.parse(readFileSync(join(dir, "candidates.json"), "utf8")) as Record<
     string,
@@ -343,6 +406,22 @@ function publish() {
   const Excluded = existsSync(excludedFile)
     ? (JSON.parse(readFileSync(excludedFile, "utf8")) as Video[])
     : [];
+  // The review inbox is shared by every loaded dump; this run only exports this folder's videos.
+  const here = new Set([...Object.values(cands).flat(), ...Excluded].map((v) => v.id));
+  const rows = waiting.filter((r) => here.has(videoId(r)));
+  if (rows.length < waiting.length)
+    console.log(
+      `${waiting.length - rows.length} approved video(s) come from another dump folder; publish that one too.`,
+    );
+  if (rows.length === 0) {
+    console.log("No approved videos waiting to be exported.");
+    return;
+  }
+  const ids = rows.map(videoId);
+  const blurbs = rows.flatMap((r) => (r.blurb ? ["--blurb", `${videoId(r)}=${r.blurb}`] : []));
+  const edited = new Map(rows.flatMap((r) => (r.title_edited_at ? [[videoId(r), r.title]] : [])));
+  for (const v of [...Object.values(cands).flat(), ...Excluded])
+    v.title = edited.get(v.id) ?? v.title;
   const all = join(dir, "screen-export.json");
   writeFileSync(all, JSON.stringify({ ...cands, Excluded }, null, 2));
   execFileSync(
@@ -368,7 +447,9 @@ function publish() {
     "execute",
     "ogt",
     "--command",
-    arg(`UPDATE feed_decisions SET published_commit = 'local-export' WHERE id IN (${mark})`),
+    arg(
+      `UPDATE feed_decisions SET published_commit = 'local-export' WHERE id IN (${mark}); UPDATE raw_items SET title_exported_at = title_edited_at WHERE id IN (SELECT raw_item_id FROM feed_decisions WHERE id IN (${mark}))`,
+    ),
   ]);
   console.log(
     `\nExported ${rows.length} approved videos to content/. Check \`git diff\`, then commit.`,

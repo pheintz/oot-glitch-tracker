@@ -4,10 +4,12 @@
  */
 export type Embed =
   | { kind: "youtube"; videoId: string; start: number }
-  | { kind: "twitch"; clip: string };
+  | { kind: "twitch"; clip: string }
+  | { kind: "x"; postId: string };
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 const YT_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"]);
+const X_HOSTS = new Set(["x.com", "www.x.com", "twitter.com", "www.twitter.com"]);
 const TWITCH_HOSTS = new Set(["twitch.tv", "www.twitch.tv", "m.twitch.tv"]);
 
 /** "83", "83s", "1m23s", "1h2m3s" → seconds. */
@@ -46,6 +48,11 @@ export function embedFor(rawUrl: string, timestampS?: number | null): Embed | nu
   if (host === "clips.twitch.tv") clip = parts[0];
   else if (TWITCH_HOSTS.has(host) && parts[1] === "clip") clip = parts[2];
   if (clip && /^[A-Za-z0-9_-]+$/.test(clip)) return { kind: "twitch", clip };
+
+  // X's video-only player. It fills the frame, so it plays the top quality; the normal post embed
+  // is capped at 550 px wide and picks 360p.
+  const postId = X_HOSTS.has(host) && parts[1] === "status" ? parts[2] : undefined;
+  if (postId && /^\d{1,20}$/.test(postId)) return { kind: "x", postId };
 
   return null;
 }

@@ -24,6 +24,7 @@ const KIND: Record<RawItem["source"], Evidence["kind"]> = {
   bluesky: "bluesky",
   reddit: "reddit",
   src: "src",
+  x: "x",
   submit: "other",
 };
 

@@ -26,10 +26,21 @@ describe("embedFor", () => {
   });
 
   it.each([
+    "https://x.com/somerunner/status/1000000000000000001",
+    "https://twitter.com/somerunner/status/1000000000000000001?s=20",
+    "https://x.com/somerunner/status/1000000000000000001/video/1",
+  ])("X post %s", (url) => {
+    expect(embedFor(url)).toEqual({ kind: "x", postId: "1000000000000000001" });
+  });
+
+  it.each([
     "https://example.com/watch?v=AAAAAAAAAAA",
     "https://www.youtube.com/watch?v=short",
     "https://www.youtube.com/@channel",
     "https://www.twitch.tv/somerunner",
+    "https://x.com/somerunner",
+    "https://x.com/somerunner/status/abc",
+    "https://example.com/somerunner/status/123",
     "not a url",
     "javascript:alert(1)",
   ])("no embed for %s", (url) => {

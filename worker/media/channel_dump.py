@@ -150,8 +150,10 @@ def _iso(ts: Any) -> str | None:
     return None
 
 
-def list_channel(base: str, since: date, max_per_tab: int) -> list[dict[str, Any]]:
-    """Flat listing of every tab, newest first, with approximate dates. One request per page."""
+def list_channel(
+    base: str, since: date, max_per_tab: int, tabs: Iterable[str] = TABS
+) -> list[dict[str, Any]]:
+    """Flat listing of each tab, newest first, with approximate dates. One request per page."""
     from yt_dlp import YoutubeDL  # lazy: only needed when actually dumping
 
     opts: dict[str, Any] = {
@@ -166,7 +168,7 @@ def list_channel(base: str, since: date, max_per_tab: int) -> list[dict[str, Any
     }
     entries: list[dict[str, Any]] = []
     with YoutubeDL(opts) as ydl:
-        for tab in TABS:
+        for tab in tabs:
             try:
                 info = ydl.extract_info(f"{base}/{tab}", download=False)
             except Exception as exc:  # a channel without Shorts or Live has no such tab

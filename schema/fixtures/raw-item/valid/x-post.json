@@ -1,0 +1,15 @@
+{
+  "source": "x",
+  "external_id": "x:1000000000000000001",
+  "url": "https://x.com/some_runner/status/1000000000000000001",
+  "title": "Ledge warp setup",
+  "text": "リメイクのバグ技",
+  "author": {
+    "name": "Some Runner",
+    "url": "https://x.com/some_runner",
+    "source_handle": "some_runner"
+  },
+  "published_at": "2026-11-07T01:00:00Z",
+  "media": { "kind": "video", "duration_s": 30, "thumbnail": null, "has_captions": null },
+  "tracked_source": true
+}

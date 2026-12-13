@@ -65,6 +65,16 @@
       </form>
     </dialog>
 
+    <dialog id="dlg-title" class="wide">
+      <form method="dialog">
+        <h2>Change the title</h2>
+        <label>Title shown on the site
+          <input type="text" name="title" maxlength="300" autocomplete="off" />
+        </label>
+        <p class="actions"><button type="button" value="cancel" class="ghost">Cancel</button><button type="submit" value="ok">Save</button></p>
+      </form>
+    </dialog>
+
     <dialog id="dlg-attach" class="wide">
       <form method="dialog">
         <h2>Attach to a glitch</h2>
@@ -134,6 +144,7 @@
           <dt>g</dt><dd>Approve and attach to a glitch</dd>
           <dt>n</dt><dd>New glitch from this item</dd>
           <dt>d</dt><dd>Deny (then 1–5 for the reason)</dd>
+          <dt>r</dt><dd>Change the title</dd>
           <dt>l</dt><dd>Later (back in 24 h)</dd>
           <dt>u</dt><dd>Undo: back to the inbox</dd>
           <dt>o</dt><dd>Open the source</dd>

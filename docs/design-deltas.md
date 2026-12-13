@@ -104,3 +104,23 @@ Still open: 3 (Discord servers and channels), 4 (starting tracked sources), 5 (a
 ## Deferred
 
 - **Bot path guard** (App commits only under `content/feed/**` and `content/sources.yml`): left for Phase 2, when the GitHub App exists and its bot login is known.
+
+## X posts as a source (2026-12-12)
+
+- **Why:** the owner sent X posts to add, and several Japanese glitch hunters post setups only there.
+  The design doesn't list X as a source.
+- **Finding posts:** X has no free search or timeline API, so `worker/media/x_dump.py` reads public
+  posts and account media lists through FxTwitter's public API. It's a manual screening tool, not a
+  polled source, and it may stop working if X or FxTwitter change something.
+- **YouTube first (owner decision, 2026-12-12):** when the poster has the same video as a full YouTube
+  upload, that upload is used instead of the X post (`worker/media/youtube_match.py`). Shorts are never
+  used, matches are confirmed by comparing the footage, and someone else's re-upload doesn't count.
+  People who cross-post are scanned on YouTube only (`config/screen-channels.yml`).
+- **Player size:** X's player picks its quality from its width, so the 1080p posts play at 720p in the
+  site's 880px window and at 1080p in full screen. The owner chose to keep that width.
+- **Playing the rest:** `kind: x` evidence uses X's own video-only player in an iframe, loaded on click.
+  It reached 1280x720 in the site's video window, where the normal post embed stayed at 640x360.
+  X's video files return 403 to requests from other sites, so they aren't linked directly.
+- **Limits:** for a post with several videos the player shows one; "Watch on X" opens the rest.
+- **Titles:** posts and videos in other languages get an English title; the original text is in the
+  review app and on the linked page.

@@ -87,6 +87,15 @@ npm run screen:load -- dumps/<date>      # into the local review DB (re-runnable
 npm run screen                           # local review app: http://localhost:8788/review/
 npm run screen:publish -- dumps/<date>   # approved → content/evidence + content/feed, validated; then commit
 npm run tag-areas -- --dumps dumps/<date> [--set <evidence-or-video-id>=<area>]...  # fill missing `area:`
+# X posts (owner-named accounts in config/screen-x-accounts.yml), read through FxTwitter's public API.
+# Only for people who don't cross-post: anyone who does goes in screen-channels.yml instead.
+cd worker && .venv/Scripts/python -m media.x_dump <post URLs or @handles> --out ../dumps/<date>-x
+# Standard for every X post: if the poster has the same video on YouTube, use that instead (never a Short).
+cd worker && .venv/Scripts/python -m media.youtube_match ../dumps/<date>-x   # possible matches: compare the footage
+cd worker && .venv/Scripts/python -m media.youtube_match ../dumps/<date>-x --use <post id>=<YouTube id>  # screen:build applies it
+# Then screen:build/load/publish on that folder. --titles <json of id → English title> for other languages.
+# Retitle a video in the review app with r. screen:publish uses the new title, and also updates videos it
+# exported earlier.
 # Remake check: title/description markers (Remake, OoT26, Ocarina of Time 2026), listed on zsr.gg/oot2026,
 # or the thumbnail compared with confirmed remake footage. Speedrun VODs, playthroughs and streams are excluded.
 # screen:build marks every upload from a listed channel "remake confirmed", so do the remake check on a
@@ -151,7 +160,9 @@ The owner records fixtures manually with `scripts/record-fixtures` (to be writte
   by `scripts/gen-zod.ts` before every dev/build/check.
 - Never use `set:html` for content. Setup text is parsed into blocks (`src/lib/setup.ts`) and
   rendered with normal escaped expressions.
-- Embeds load only on click (`src/components/Embed.astro`). No third-party requests before that.
+- Embeds load only on click (`src/components/Embed.astro`). A video that is also a full YouTube upload is
+  published as the YouTube version; only the other X posts use X's video-only player
+  (`x.com/i/videos/tweet/<id>`), which plays up to the posted quality; X's video files refuse other sites. No third-party requests before that.
 - The status timeline is read from git (`scripts/lib/history.ts`), so CI checkouts need
   `fetch-depth: 0`.
 - The search index covers glitch pages only (`site/scripts/search-index.mjs`). With no glitches

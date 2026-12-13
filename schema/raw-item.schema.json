@@ -8,12 +8,12 @@
   "required": ["source", "external_id", "url", "author", "published_at", "tracked_source"],
   "properties": {
     "source": {
-      "enum": ["youtube", "twitch", "discord", "bluesky", "reddit", "src", "submit"]
+      "enum": ["youtube", "twitch", "discord", "bluesky", "reddit", "src", "x", "submit"]
     },
     "external_id": {
-      "description": "Prefixes: yt, tw, dc, bsky, rd, src, sub.",
+      "description": "Prefixes: yt, tw, dc, bsky, rd, src, x, sub.",
       "type": "string",
-      "pattern": "^(yt|tw|dc|bsky|rd|src|sub):\\S+$",
+      "pattern": "^(yt|tw|dc|bsky|rd|src|x|sub):\\S+$",
       "maxLength": 300
     },
     "url": { "$ref": "common.schema.json#/$defs/httpUrl" },

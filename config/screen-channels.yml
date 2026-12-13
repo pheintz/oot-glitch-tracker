@@ -72,3 +72,14 @@ channels:
     note: titles often don't name the game; check each new one is the remake
   - name: TheGuyDownstairs Z
     url: https://www.youtube.com/channel/UCOzpOmy0HuOjSoBWYefYRhA
+  # These three post the same remake videos on X and YouTube; the owner wants only YouTube scanned
+  # (2026-12-12).
+  - name: Kohiiiiro Ch. つかさ
+    url: https://www.youtube.com/channel/UCPmscScT8-04dPTJGruirzQ
+    note: also posts full speedruns and other games
+  - name: iwabi74
+    url: https://www.youtube.com/channel/UCX7IeFdILSIghNg-UP5xEuA
+    note: Japanese; also posts full speedruns and other games
+  - name: sera18171
+    url: https://www.youtube.com/channel/UCokhjBlvEcrDQumOpIekGPQ
+    note: Japanese; also posts classic OoT and Majora's Mask

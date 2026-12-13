@@ -122,6 +122,7 @@ const areaName = (name: string | undefined) => name ?? "Not sorted yet";
                               data-video-id={embed?.kind === "youtube" ? embed.videoId : ""}
                               data-start={embed?.kind === "youtube" ? String(embed.start) : ""}
                               data-clip={embed?.kind === "twitch" ? embed.clip : ""}
+                              data-post-id={embed?.kind === "x" ? embed.postId : ""}
                             >
                               <span class="trick-play" aria-hidden="true">
                                 <svg viewBox="0 0 16 16">
@@ -220,7 +221,9 @@ const areaName = (name: string | undefined) => name ?? "Not sorted yet";
       iframe.src =
         d.embedKind === "youtube"
           ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(d.videoId ?? "")}${Number(d.start) > 0 ? `?start=${d.start}` : ""}`
-          : `https://clips.twitch.tv/embed?clip=${encodeURIComponent(d.clip ?? "")}&parent=${encodeURIComponent(location.hostname)}`;
+          : d.embedKind === "x"
+            ? `https://x.com/i/videos/tweet/${encodeURIComponent(d.postId ?? "")}`
+            : `https://clips.twitch.tv/embed?clip=${encodeURIComponent(d.clip ?? "")}&parent=${encodeURIComponent(location.hostname)}`;
       iframe.title = d.title ?? "Video";
       iframe.allow = "encrypted-media; picture-in-picture; fullscreen";
       iframe.referrerPolicy = "strict-origin-when-cross-origin";
@@ -233,7 +236,9 @@ const areaName = (name: string | undefined) => name ?? "Not sorted yet";
         ? "Watch on YouTube"
         : d.embedKind === "twitch"
           ? "Watch on Twitch"
-          : "Open the original";
+          : d.embedKind === "x"
+            ? "Watch on X"
+            : "Open the original";
     const zsr = $("trick-dialog-zsr") as HTMLAnchorElement;
     zsr.hidden = !d.zsr;
     if (d.zsr) zsr.href = d.zsr;

@@ -63,7 +63,7 @@
       "enum": ["rumored", "reproduced", "setup_known", "rta_viable", "patched", "debunked"]
     },
     "evidenceKind": {
-      "enum": ["youtube", "twitch_clip", "discord", "bluesky", "reddit", "src", "other"]
+      "enum": ["youtube", "twitch_clip", "discord", "bluesky", "reddit", "src", "x", "other"]
     }
   }
 }

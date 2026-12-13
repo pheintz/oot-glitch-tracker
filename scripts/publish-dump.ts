@@ -7,7 +7,7 @@
  *   npm run publish-dump -- --dump dumps/2026-11-28/dump.json --pick 1,3,5-7
  *   npm run publish-dump -- --dump ... --pick 2 --blurb "2=First sighting of the ledge clip."
  *
- * --pick takes shortlist numbers (as in shortlist.md) or YouTube video IDs.
+ * --pick takes shortlist numbers (as in shortlist.md) or video IDs (YouTube video or X post).
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,12 +16,15 @@ import type { RawItem } from "../edge/src/generated/schemas.ts";
 import { appendFeed, evidenceFor, evidenceYaml } from "../edge/src/lib/content-files.ts";
 import { type Area, guessArea } from "./lib/areas.ts";
 import { validateContent } from "./lib/content.ts";
+import { externalIdFromUrl } from "./lib/retitle.ts";
 import { loadSchemas, REPO_ROOT } from "./lib/schemas.ts";
 import { newId } from "./lib/ulid.ts";
 import { loadYaml } from "./lib/yaml.ts";
 
 type DumpVideo = {
   id: string;
+  /** Where the video is hosted; YouTube when missing. */
+  platform?: "youtube" | "x";
   url: string;
   title: string;
   tab: string;
@@ -64,6 +67,12 @@ function picks(spec: string): DumpVideo[] {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)) {
+    // IDs first: an X post ID is all digits and would otherwise look like a shortlist number.
+    const byId = all.find((x) => x.id === part);
+    if (byId) {
+      out.push(byId);
+      continue;
+    }
     const range = /^(\d+)-(\d+)$/.exec(part);
     const nums = range
       ? Array.from(
@@ -79,11 +88,7 @@ function picks(spec: string): DumpVideo[] {
         if (!v) throw new Error(`no video #${n} in the dump (it has ${all.length})`);
         out.push(v);
       }
-    } else {
-      const v = all.find((x) => x.id === part);
-      if (!v) throw new Error(`video ${part} isn't in the dump`);
-      out.push(v);
-    }
+    } else throw new Error(`video ${part} isn't in the dump`);
   }
   return [...new Map(out.map((v) => [v.id, v])).values()];
 }
@@ -100,7 +105,7 @@ const evidenceDir = join(contentDir, "evidence");
 for (const f of existsSync(evidenceDir) ? readdirSync(evidenceDir) : []) {
   if (!f.endsWith(".yml")) continue;
   const data = loadYaml(readFileSync(join(evidenceDir, f), "utf8")).data as { url?: string } | null;
-  const id = data?.url ? /[?&]v=([\w-]{11})/.exec(data.url)?.[1] : undefined;
+  const id = data?.url ? externalIdFromUrl(data.url) : null;
   if (id) existingUrls.add(id);
 }
 
@@ -115,13 +120,14 @@ const feedItems: { evidence: string; approved_at: string; blurb?: string }[] = [
 mkdirSync(evidenceDir, { recursive: true });
 
 for (const v of picks(values.pick)) {
-  if (existingUrls.has(v.id)) {
+  const externalId = `${v.platform === "x" ? "x" : "yt"}:${v.id}`;
+  if (existingUrls.has(externalId)) {
     console.log(`skip  ${v.id}  already published: ${v.title}`);
     continue;
   }
   const item: RawItem = {
-    source: "youtube",
-    external_id: `yt:${v.id}`,
+    source: v.platform ?? "youtube",
+    external_id: externalId,
     url: v.url,
     title: v.title,
     text: v.description,
