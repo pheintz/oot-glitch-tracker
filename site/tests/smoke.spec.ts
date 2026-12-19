@@ -148,6 +148,64 @@ test.describe("fixture content only", () => {
     ).toBeVisible();
   });
 
+  test("each area has its own page, linked from the home page, that plays a video", async ({
+    page,
+  }) => {
+    await page.route(/youtube-nocookie\.com/, (route) => route.abort());
+    await page.goto("/");
+    await page
+      .locator("#area-kokiri-forest")
+      .getByRole("heading", { name: "Kokiri Forest" })
+      .getByRole("link")
+      .click();
+    await expect(page).toHaveURL(/:\d+\/areas\/kokiri-forest\/$/);
+    await expect(page).toHaveTitle(/^Kokiri Forest Tricks & Glitches · /);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Kokiri Forest tricks and glitches" }),
+    ).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://remake.soh.tools/areas/kokiri-forest/",
+    );
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      /^1 trick and glitch video for Kokiri Forest in the 2026 Ocarina of Time remake/,
+    );
+    const others = page.getByRole("navigation", { name: "Other areas" });
+    await expect(others.getByRole("link", { name: "Kokiri Forest" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    await page.getByRole("link", { name: /Fixture video/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Fixture video" })).toBeVisible();
+    await expect(page).toHaveURL(/\/areas\/kokiri-forest\/\?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY$/);
+    await expect(dialog.getByRole("link", { name: "Kokiri Forest" })).toHaveAttribute(
+      "href",
+      "/areas/kokiri-forest/",
+    );
+  });
+
+  test("robots.txt points at a sitemap of the home page, Latest and area pages", async ({
+    request,
+  }) => {
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toContain("Sitemap: https://remake.soh.tools/sitemap.xml");
+    const res = await request.get("/sitemap.xml");
+    expect(res.headers()["content-type"]).toContain("xml");
+    const xml = await res.text();
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual(
+      expect.arrayContaining([
+        "https://remake.soh.tools/",
+        "https://remake.soh.tools/latest/",
+        "https://remake.soh.tools/areas/kokiri-forest/",
+      ]),
+    );
+    expect(locs.some((l) => l?.includes("/tricks/"))).toBe(false);
+  });
+
   test("old /tricks/ share links land on the home page with the trick open", async ({ page }) => {
     await page.route(/youtube-nocookie\.com/, (route) => route.abort());
     await page.goto("/tricks/?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY");

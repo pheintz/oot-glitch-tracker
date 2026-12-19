@@ -4,12 +4,13 @@
  * links redirect here, see tricks.astro). Every published video grouped
  * by area (content/areas.yml, following ZSR's oot2026 pages), with an area index, search, and a
  * dialog with the video. Without JavaScript every row is a plain link to the original and the
- * index is plain anchors.
+ * index is plain anchors. Each area heading links to the area's own page (areas/[slug].astro).
  */
+import TrickDialog from "../components/TrickDialog.astro";
+import TrickList from "../components/TrickList.astro";
 import Base from "../layouts/Base.astro";
-import { embedFor } from "../lib/embed.ts";
-import { siteData, videosByArea } from "../lib/data.ts";
-import { formatDate, formatTimestamp } from "../lib/labels.ts";
+import { areaPath, siteData, videosByArea } from "../lib/data.ts";
+import { SITE_NAME } from "../lib/labels.ts";
 
 const data = await siteData();
 const groups = videosByArea(data);
@@ -19,8 +20,12 @@ const anchor = (slug: string | undefined) => (slug ? `area-${slug}` : "area-unso
 const areaName = (name: string | undefined) => name ?? "Not sorted yet";
 ---
 
-<Base title="Tricks" description="Every trick video for the 2026 Ocarina of Time remake, grouped by area, with search.">
+<Base
+  fullTitle={`Ocarina of Time Remake Tricks & Glitches (Switch 2) · ${SITE_NAME}`}
+  description="Every trick and glitch video for the 2026 Ocarina of Time remake on Nintendo Switch 2, sorted by area: setups, skips, clips and storage from the speedrunning community."
+>
   <h1>Tricks</h1>
+  <p class="lede">Trick and glitch videos for the 2026 Ocarina of Time remake on Nintendo Switch 2, sorted by area.</p>
 
   {total === 0 && <p class="empty">No trick videos yet.</p>}
 
@@ -86,7 +91,9 @@ const areaName = (name: string | undefined) => name ?? "Not sorted yet";
                 {g.areas.map(({ area, videos }) => (
                   <section class="trick-area" id={anchor(area?.slug)} aria-labelledby={`${anchor(area?.slug)}-title`}>
                     <div class="trick-area-head">
-                      <h3 id={`${anchor(area?.slug)}-title`}>{areaName(area?.name)}</h3>
+                      <h3 id={`${anchor(area?.slug)}-title`}>
+                        {area ? <a href={areaPath(area)}>{area.name}</a> : areaName(undefined)}
+                      </h3>
                       <span class="trick-pill" data-total={videos.length}>
                         {videos.length}
                       </span>
@@ -96,49 +103,7 @@ const areaName = (name: string | undefined) => name ?? "Not sorted yet";
                         </a>
                       )}
                     </div>
-                    <ul class="trick-list">
-                      {videos.map((v) => {
-                        const embed = embedFor(v.url, v.timestamp_s);
-                        const title = v.title ?? v.excerpt ?? v.url;
-                        const at =
-                          typeof v.timestamp_s === "number" && v.timestamp_s > 0
-                            ? ` · at ${formatTimestamp(v.timestamp_s)}`
-                            : "";
-                        return (
-                          <li data-search={`${title} ${v.author.name} ${areaName(area?.name)}`.toLowerCase()}>
-                            <a
-                              class="trick-row"
-                              href={v.url}
-                              rel="noopener"
-                              data-id={v.id}
-                              data-title={title}
-                              data-author={v.author.name}
-                              data-author-url={v.author.url ?? ""}
-                              data-date={formatDate(v.published_at)}
-                              data-area={areaName(area?.name)}
-                              data-area-anchor={anchor(area?.slug)}
-                              data-zsr={zsrUrl(area?.zsr) ?? ""}
-                              data-embed-kind={embed?.kind ?? ""}
-                              data-video-id={embed?.kind === "youtube" ? embed.videoId : ""}
-                              data-start={embed?.kind === "youtube" ? String(embed.start) : ""}
-                              data-clip={embed?.kind === "twitch" ? embed.clip : ""}
-                              data-post-id={embed?.kind === "x" ? embed.postId : ""}
-                            >
-                              <span class="trick-play" aria-hidden="true">
-                                <svg viewBox="0 0 16 16">
-                                  <path d="M5 3.5v9l7.5-4.5z" fill="currentColor" />
-                                </svg>
-                              </span>
-                              <span class="trick-title">{title}</span>
-                              <span class="trick-meta">
-                                {v.author.name} · {formatDate(v.published_at)}
-                                {at}
-                              </span>
-                            </a>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                    <TrickList videos={videos} area={area} areaHref={`#${anchor(area?.slug)}`} />
                   </section>
                 ))}
               </section>
@@ -152,32 +117,10 @@ const areaName = (name: string | undefined) => name ?? "Not sorted yet";
     )
   }
 
-  <dialog class="trick-dialog" id="trick-dialog" aria-labelledby="trick-dialog-title">
-    <div class="trick-dialog-head">
-      <div>
-        <h2 id="trick-dialog-title"></h2>
-        <p class="trick-dialog-meta" id="trick-dialog-meta"></p>
-      </div>
-      <form method="dialog">
-        <button type="submit" class="trick-dialog-close" aria-label="Close">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          </svg>
-        </button>
-      </form>
-    </div>
-    <div class="embed trick-dialog-embed" id="trick-dialog-embed"></div>
-    <div class="trick-dialog-actions">
-      <a class="trick-button primary" id="trick-dialog-original" rel="noopener">Open the original</a>
-      <a class="trick-button" id="trick-dialog-zsr" rel="noopener">ZSR guide</a>
-      <button type="button" class="trick-button" id="trick-dialog-share">Copy link</button>
-    </div>
-  </dialog>
+  <TrickDialog />
 </Base>
 
 <script>
-  const dialog = document.querySelector<HTMLDialogElement>("#trick-dialog");
-  const rows = [...document.querySelectorAll<HTMLAnchorElement>("a.trick-row")];
   const items = [...document.querySelectorAll<HTMLLIElement>("#trick-directory li")];
   const areas = [...document.querySelectorAll<HTMLElement>(".trick-area")];
   const search = document.querySelector<HTMLElement>("#trick-search");
@@ -192,88 +135,6 @@ const areaName = (name: string | undefined) => name ?? "Not sorted yet";
       a,
     ]),
   );
-  const $ = (id: string) => document.getElementById(id);
-
-  function open(row: HTMLAnchorElement, pushUrl = true) {
-    if (!dialog) return;
-    const d = row.dataset;
-    ($("trick-dialog-title") as HTMLElement).textContent = d.title ?? "";
-    const meta = $("trick-dialog-meta") as HTMLElement;
-    meta.replaceChildren();
-    const author = document.createElement(d.authorUrl ? "a" : "span");
-    author.textContent = d.author ?? "";
-    if (d.authorUrl && author instanceof HTMLAnchorElement) {
-      author.href = d.authorUrl;
-      author.rel = "noopener";
-    }
-    const area = document.createElement("a");
-    area.href = `#${d.areaAnchor}`;
-    area.textContent = d.area ?? "";
-    area.addEventListener("click", () => dialog.close());
-    meta.append(author, ` · ${d.date ?? ""} · `, area);
-
-    // The visitor asked for this trick, so the player loads right away (privacy-enhanced mode).
-    const box = $("trick-dialog-embed") as HTMLElement;
-    box.replaceChildren();
-    box.hidden = !d.embedKind;
-    if (d.embedKind) {
-      const iframe = document.createElement("iframe");
-      iframe.src =
-        d.embedKind === "youtube"
-          ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(d.videoId ?? "")}${Number(d.start) > 0 ? `?start=${d.start}` : ""}`
-          : d.embedKind === "x"
-            ? `https://x.com/i/videos/tweet/${encodeURIComponent(d.postId ?? "")}`
-            : `https://clips.twitch.tv/embed?clip=${encodeURIComponent(d.clip ?? "")}&parent=${encodeURIComponent(location.hostname)}`;
-      iframe.title = d.title ?? "Video";
-      iframe.allow = "encrypted-media; picture-in-picture; fullscreen";
-      iframe.referrerPolicy = "strict-origin-when-cross-origin";
-      box.append(iframe);
-    }
-    const original = $("trick-dialog-original") as HTMLAnchorElement;
-    original.href = row.href;
-    original.textContent =
-      d.embedKind === "youtube"
-        ? "Watch on YouTube"
-        : d.embedKind === "twitch"
-          ? "Watch on Twitch"
-          : d.embedKind === "x"
-            ? "Watch on X"
-            : "Open the original";
-    const zsr = $("trick-dialog-zsr") as HTMLAnchorElement;
-    zsr.hidden = !d.zsr;
-    if (d.zsr) zsr.href = d.zsr;
-    dialog.dataset.id = d.id ?? "";
-    if (pushUrl) history.replaceState(null, "", `?v=${d.id}`);
-    dialog.showModal();
-  }
-
-  dialog?.addEventListener("close", () => {
-    ($("trick-dialog-embed") as HTMLElement).replaceChildren(); // stop the video
-    history.replaceState(null, "", location.pathname + location.hash);
-  });
-  dialog?.addEventListener("click", (e) => {
-    if (e.target === dialog) dialog.close(); // click on the backdrop
-  });
-  $("trick-dialog-share")?.addEventListener("click", async (e) => {
-    const url = `${location.origin}${location.pathname}?v=${dialog?.dataset.id ?? ""}`;
-    const button = e.currentTarget as HTMLButtonElement;
-    try {
-      await navigator.clipboard.writeText(url);
-      button.textContent = "Link copied";
-    } catch {
-      button.textContent = url;
-    }
-    setTimeout(() => (button.textContent = "Copy link"), 2500);
-  });
-
-  for (const row of rows) {
-    row.addEventListener("click", (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // keep "open in new tab"
-      e.preventDefault();
-      open(row);
-    });
-  }
-
   jump?.addEventListener("change", () => {
     const target = jump.value ? document.getElementById(jump.value) : null;
     if (target) {
@@ -369,9 +230,4 @@ const areaName = (name: string | undefined) => name ?? "Not sorted yet";
     query.addEventListener("input", apply);
     apply();
   }
-
-  // ?v=<evidence id> opens that trick (share links).
-  const shared = new URLSearchParams(location.search).get("v");
-  const target = shared ? rows.find((r) => r.dataset.id === shared) : undefined;
-  if (target) open(target, false);
 </script>

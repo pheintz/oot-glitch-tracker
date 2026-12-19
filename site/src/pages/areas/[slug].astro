@@ -1,0 +1,84 @@
+---
+/**
+ * One page per area that has videos (content/areas.yml), so each area can be found and linked on
+ * its own: "<area> tricks and glitches" with that area's videos, a link to ZSR's page for it, and
+ * links to the other areas. The home page's area headings link here; the nav stays Tricks and
+ * Latest (owner decision 2026-11-29).
+ */
+import TrickDialog from "../../components/TrickDialog.astro";
+import TrickList from "../../components/TrickList.astro";
+import type { AreasItem, Evidence } from "../../generated/schemas.ts";
+import Base from "../../layouts/Base.astro";
+import { type AreaGroup, areaPath, siteData, videosByArea } from "../../lib/data.ts";
+
+export async function getStaticPaths() {
+  const groups = videosByArea(await siteData());
+  return groups.flatMap((g) =>
+    g.areas
+      .filter((a): a is { area: AreasItem; videos: Evidence[] } => a.area !== null)
+      .map(({ area, videos }) => ({ params: { slug: area.slug }, props: { area, videos, groups } })),
+  );
+}
+
+interface Props {
+  area: AreasItem;
+  videos: Evidence[];
+  groups: AreaGroup[];
+}
+const { area, videos, groups } = Astro.props;
+const group = groups.find((g) => g.areas.some((a) => a.area?.slug === area.slug));
+const runners = new Set(videos.map((v) => v.author.name)).size;
+const count = `${videos.length} ${videos.length === 1 ? "video" : "videos"}`;
+const fromRunners = `${runners} ${runners === 1 ? "runner" : "runners"}`;
+const current = (other: AreasItem) =>
+  other.slug === area.slug ? { class: "area-links-current", "aria-current": "page" as const } : {};
+const zsr = area.zsr ? `https://www.zsr.gg/oot2026/${area.zsr}` : null;
+
+// "20 trick and glitch videos for Fire Temple in the … remake on Switch 2, from 9 runners: …"
+const description = `${count.replace("video", "trick and glitch video")} for ${area.name} in the 2026 Ocarina of Time remake on Switch 2, from ${fromRunners}: setups, skips and clips you can watch here.`;
+---
+
+<Base title={`${area.name} Tricks & Glitches`} description={description}>
+  <p class="crumbs"><a href="/">Tricks</a> <span aria-hidden="true">›</span> {group?.label}</p>
+  <h1>{area.name} tricks and glitches</h1>
+  <p class="lede">
+    {count} from {fromRunners} for {area.name} in the 2026 Ocarina of Time remake on Nintendo Switch
+    2.
+    {
+      zsr && (
+        <>
+          {" "}
+          <a href={zsr} rel="noopener">{`ZSR's ${area.name} page`}</a>{" "}
+          has the written routes.
+        </>
+      )
+    }
+  </p>
+
+  <TrickList videos={videos} area={area} areaHref={areaPath(area)} />
+
+  <nav class="area-links" aria-label="Other areas">
+    <h2>Other areas</h2>
+    {
+      groups
+        .filter((g) => g.group !== "unsorted")
+        .map((g) => (
+          <div class="area-links-group">
+            <h3>{g.label}</h3>
+            <ul>
+              {g.areas.map(({ area: other, videos: theirs }) =>
+                other ? (
+                  <li>
+                    <a href={areaPath(other)} {...current(other)}>{other.name}</a>{" "}
+                    <span class="area-links-count">{theirs.length}</span>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </div>
+        ))
+    }
+  </nav>
+
+  <TrickDialog />
+</Base>

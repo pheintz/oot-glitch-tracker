@@ -124,3 +124,18 @@ Still open: 3 (Discord servers and channels), 4 (starting tracked sources), 5 (a
 - **Limits:** for a post with several videos the player shows one; "Watch on X" opens the rest.
 - **Titles:** posts and videos in other languages get an English title; the original text is in the
   review app and on the linked page.
+
+## Search engines (owner request, 2026-12-18)
+
+- **Why:** the owner asked how to get the site found in search. It wasn't indexed yet, had no
+  `robots.txt` or sitemap, and only two linked pages.
+- **Area pages:** `/areas/<slug>/` for every area that has videos, with the same rows and video dialog
+  as the home page plus links to the other areas. The design has no per-area pages. The nav is still
+  only Tricks and Latest; the home page's area headings link to these pages.
+- **`robots.txt` and `/sitemap.xml`:** built from content. The sitemap lists the home page, Latest,
+  the area pages and glitch pages, with `lastmod` from the newest Latest entry on each page.
+- **Titles and preview card:** the home page title says "Ocarina of Time Remake Tricks & Glitches
+  (Switch 2)", and there's a one-line intro under the heading. Every page has `og:url`, `og:image`
+  (`site/public/og.png`, 1200×630) and a large X card.
+- **Owner steps:** verify the site in Google Search Console and Bing Webmaster Tools and submit
+  `https://remake.soh.tools/sitemap.xml`.

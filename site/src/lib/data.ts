@@ -139,6 +139,19 @@ const GROUP_LABEL: Record<AreaGroup["group"], string> = {
   unsorted: "Not sorted yet",
 };
 
+/** An area's own page (src/pages/areas/[slug].astro). */
+export const areaPath = (area: Pick<AreasItem, "slug">) => `/areas/${area.slug}/`;
+
+/** When each video first appeared on the site (its Latest entry), by evidence ID. */
+export function addedAt(data: SiteData): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of data.feed) {
+    const prev = out.get(e.item.id);
+    if (!prev || e.approved_at < prev) out.set(e.item.id, e.approved_at);
+  }
+  return out;
+}
+
 /** Every published video grouped by area (content/areas.yml), A–Z within an area. Empty areas are left out. */
 export function videosByArea(data: SiteData): AreaGroup[] {
   const byArea = new Map<string, Evidence[]>();

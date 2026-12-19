@@ -823,6 +823,60 @@ tbody tr:last-child td {
   font-size: 1.05rem;
 }
 
+.trick-area-head h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.trick-area-head h3 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Area pages (areas/[slug].astro) */
+.crumbs {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.area-links {
+  margin-top: 2.5rem;
+}
+
+.area-links h2 {
+  font-size: 1.2rem;
+}
+
+.area-links-group h3 {
+  margin: 1.25rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.area-links-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.area-links-current {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.area-links-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .trick-pill {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;

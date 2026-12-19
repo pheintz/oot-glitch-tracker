@@ -165,6 +165,9 @@ The owner records fixtures manually with `scripts/record-fixtures` (to be writte
   (`x.com/i/videos/tweet/<id>`), which plays up to the posted quality; X's video files refuse other sites. No third-party requests before that.
 - The status timeline is read from git (`scripts/lib/history.ts`), so CI checkouts need
   `fetch-depth: 0`.
+- Area pages (`src/pages/areas/[slug].astro`) share their rows and video dialog with the home page
+  (`TrickList.astro`, `TrickDialog.astro`). `robots.txt` and `sitemap.xml` are endpoints in
+  `src/pages/`; a new page type that should be found in search goes in the sitemap.
 - The search index covers glitch pages only (`site/scripts/search-index.mjs`). With no glitches
   it's skipped, and `/search/` says there's nothing to search.
 - Astro 7 allows only one `astro preview` per project. Stop any other preview before

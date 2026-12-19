@@ -1,0 +1,65 @@
+---
+/**
+ * One area's videos as rows (home page and area pages). Every row is a plain link to the original;
+ * with JavaScript, TrickDialog opens it in a dialog instead. `areaHref` is where the dialog's area
+ * link goes: the area's anchor on the home page, or the area's own page.
+ */
+import type { AreasItem, Evidence } from "../generated/schemas.ts";
+import { embedFor } from "../lib/embed.ts";
+import { formatDate, formatTimestamp } from "../lib/labels.ts";
+
+interface Props {
+  videos: Evidence[];
+  area: AreasItem | null;
+  areaHref: string;
+}
+const { videos, area, areaHref } = Astro.props;
+const areaName = area?.name ?? "Not sorted yet";
+const zsr = area?.zsr ? `https://www.zsr.gg/oot2026/${area.zsr}` : "";
+---
+
+<ul class="trick-list">
+  {
+    videos.map((v) => {
+      const embed = embedFor(v.url, v.timestamp_s);
+      const title = v.title ?? v.excerpt ?? v.url;
+      const at =
+        typeof v.timestamp_s === "number" && v.timestamp_s > 0
+          ? ` · at ${formatTimestamp(v.timestamp_s)}`
+          : "";
+      return (
+        <li data-search={`${title} ${v.author.name} ${areaName}`.toLowerCase()}>
+          <a
+            class="trick-row"
+            href={v.url}
+            rel="noopener"
+            data-id={v.id}
+            data-title={title}
+            data-author={v.author.name}
+            data-author-url={v.author.url ?? ""}
+            data-date={formatDate(v.published_at)}
+            data-area={areaName}
+            data-area-href={areaHref}
+            data-zsr={zsr}
+            data-embed-kind={embed?.kind ?? ""}
+            data-video-id={embed?.kind === "youtube" ? embed.videoId : ""}
+            data-start={embed?.kind === "youtube" ? String(embed.start) : ""}
+            data-clip={embed?.kind === "twitch" ? embed.clip : ""}
+            data-post-id={embed?.kind === "x" ? embed.postId : ""}
+          >
+            <span class="trick-play" aria-hidden="true">
+              <svg viewBox="0 0 16 16">
+                <path d="M5 3.5v9l7.5-4.5z" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="trick-title">{title}</span>
+            <span class="trick-meta">
+              {v.author.name} · {formatDate(v.published_at)}
+              {at}
+            </span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ul>

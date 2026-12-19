@@ -1,0 +1,119 @@
+---
+/**
+ * The video dialog for TrickList rows (home page and area pages). A click on a row opens the
+ * video here instead of leaving the site; ?v=<evidence id> opens it on load (share links).
+ */
+---
+
+<dialog class="trick-dialog" id="trick-dialog" aria-labelledby="trick-dialog-title">
+  <div class="trick-dialog-head">
+    <div>
+      <h2 id="trick-dialog-title"></h2>
+      <p class="trick-dialog-meta" id="trick-dialog-meta"></p>
+    </div>
+    <form method="dialog">
+      <button type="submit" class="trick-dialog-close" aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+      </button>
+    </form>
+  </div>
+  <div class="embed trick-dialog-embed" id="trick-dialog-embed"></div>
+  <div class="trick-dialog-actions">
+    <a class="trick-button primary" id="trick-dialog-original" rel="noopener">Open the original</a>
+    <a class="trick-button" id="trick-dialog-zsr" rel="noopener">ZSR guide</a>
+    <button type="button" class="trick-button" id="trick-dialog-share">Copy link</button>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#trick-dialog");
+  const rows = [...document.querySelectorAll<HTMLAnchorElement>("a.trick-row")];
+  const $ = (id: string) => document.getElementById(id);
+
+  function open(row: HTMLAnchorElement, pushUrl = true) {
+    if (!dialog) return;
+    const d = row.dataset;
+    ($("trick-dialog-title") as HTMLElement).textContent = d.title ?? "";
+    const meta = $("trick-dialog-meta") as HTMLElement;
+    meta.replaceChildren();
+    const author = document.createElement(d.authorUrl ? "a" : "span");
+    author.textContent = d.author ?? "";
+    if (d.authorUrl && author instanceof HTMLAnchorElement) {
+      author.href = d.authorUrl;
+      author.rel = "noopener";
+    }
+    const area = document.createElement("a");
+    area.href = d.areaHref ?? "";
+    area.textContent = d.area ?? "";
+    area.addEventListener("click", () => dialog.close());
+    meta.append(author, ` · ${d.date ?? ""} · `, area);
+
+    // The visitor asked for this trick, so the player loads right away (privacy-enhanced mode).
+    const box = $("trick-dialog-embed") as HTMLElement;
+    box.replaceChildren();
+    box.hidden = !d.embedKind;
+    if (d.embedKind) {
+      const iframe = document.createElement("iframe");
+      iframe.src =
+        d.embedKind === "youtube"
+          ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(d.videoId ?? "")}${Number(d.start) > 0 ? `?start=${d.start}` : ""}`
+          : d.embedKind === "x"
+            ? `https://x.com/i/videos/tweet/${encodeURIComponent(d.postId ?? "")}`
+            : `https://clips.twitch.tv/embed?clip=${encodeURIComponent(d.clip ?? "")}&parent=${encodeURIComponent(location.hostname)}`;
+      iframe.title = d.title ?? "Video";
+      iframe.allow = "encrypted-media; picture-in-picture; fullscreen";
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      box.append(iframe);
+    }
+    const original = $("trick-dialog-original") as HTMLAnchorElement;
+    original.href = row.href;
+    original.textContent =
+      d.embedKind === "youtube"
+        ? "Watch on YouTube"
+        : d.embedKind === "twitch"
+          ? "Watch on Twitch"
+          : d.embedKind === "x"
+            ? "Watch on X"
+            : "Open the original";
+    const zsr = $("trick-dialog-zsr") as HTMLAnchorElement;
+    zsr.hidden = !d.zsr;
+    if (d.zsr) zsr.href = d.zsr;
+    dialog.dataset.id = d.id ?? "";
+    if (pushUrl) history.replaceState(null, "", `?v=${d.id}`);
+    dialog.showModal();
+  }
+
+  dialog?.addEventListener("close", () => {
+    ($("trick-dialog-embed") as HTMLElement).replaceChildren(); // stop the video
+    history.replaceState(null, "", location.pathname + location.hash);
+  });
+  dialog?.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close(); // click on the backdrop
+  });
+  $("trick-dialog-share")?.addEventListener("click", async (e) => {
+    const url = `${location.origin}${location.pathname}?v=${dialog?.dataset.id ?? ""}`;
+    const button = e.currentTarget as HTMLButtonElement;
+    try {
+      await navigator.clipboard.writeText(url);
+      button.textContent = "Link copied";
+    } catch {
+      button.textContent = url;
+    }
+    setTimeout(() => (button.textContent = "Copy link"), 2500);
+  });
+
+  for (const row of rows) {
+    row.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // keep "open in new tab"
+      e.preventDefault();
+      open(row);
+    });
+  }
+
+  // ?v=<evidence id> opens that trick (share links).
+  const shared = new URLSearchParams(location.search).get("v");
+  const target = shared ? rows.find((r) => r.dataset.id === shared) : undefined;
+  if (target) open(target, false);
+</script>

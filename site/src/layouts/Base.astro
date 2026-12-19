@@ -4,6 +4,8 @@ import { SITE_NAME } from "../lib/labels.ts";
 
 interface Props {
   title?: string;
+  /** The whole <title>, for pages that need more than "<title> · <site name>" (the home page). */
+  fullTitle?: string;
   description?: string;
 }
 const {
@@ -11,8 +13,11 @@ const {
   description = "Glitches in the 2026 Ocarina of Time remake for Nintendo Switch 2: setups, versions tested, patches and evidence.",
 } = Astro.props;
 
-const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
+const fullTitle = Astro.props.fullTitle ?? (title ? `${title} · ${SITE_NAME}` : SITE_NAME);
 const path = Astro.url.pathname;
+const canonical = new URL(path, Astro.site);
+// Link preview card (Discord, X, search results): public/og.png, 1200×630.
+const image = new URL("/og.png", Astro.site);
 // Owner decision 2026-11-29: only Tricks (the home page) and Latest in the nav, no footer. The
 // glitch, version, discoverer, search, submit and about pages still build, just unlinked.
 const nav: [string, string][] = [
@@ -30,7 +35,8 @@ const current = (href: string) => (href === "/" ? path === "/" : path.startsWith
     <meta name="color-scheme" content="light dark" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="Latest (RSS)" href="/feed.xml" />
     <link rel="alternate" type="application/feed+json" title="Latest (JSON Feed)" href="/feed.json" />
@@ -38,6 +44,13 @@ const current = (href: string) => (href === "/" ? path === "/" : path.startsWith
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${SITE_NAME}: tricks and glitches for the 2026 Ocarina of Time remake`} />
+    <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
   </head>
   <body>
