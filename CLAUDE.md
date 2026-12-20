@@ -79,8 +79,11 @@ npm run dev:review -w edge        # local review app on :8787 (needs edge/.dev.v
 # Video screening before the Workers are live (no API key; yt-dlp metadata only).
 # Everything lands in dumps/<date>/ (gitignored working data). Only owner-approved videos are published.
 cd worker && .venv/Scripts/python -m media.channel_dump @handle @other --out ../dumps/<date>
-# Rescan every channel the owner has named so far (config/screen-channels.yml; add new ones there):
-cd worker && .venv/Scripts/python -m media.channel_dump --channels-file ../config/screen-channels.yml --out ../dumps/<date>
+# Rescan every channel the owner has named so far (config/screen-channels.yml; add new ones there).
+# --known: only uploads no earlier dump or published video has, found through each channel's RSS feed
+# (under a minute for every channel). A channel with no feed, or more than 15 new uploads, falls back to
+# the full listing. Leave --known out for a full rescan (~30 min: details for every upload since release).
+cd worker && .venv/Scripts/python -m media.channel_dump --channels-file ../config/screen-channels.yml --known ../dumps --out ../dumps/<date>
 cd worker && .venv/Scripts/python -m media.enrich_videos refs.json --out refs.enriched.json  # e.g. ZSR-linked videos
 npm run screen:build -- dumps/<date> [--refs dumps/<date>/refs.enriched.json]  # candidates.json + review.md
 npm run screen:load -- dumps/<date>      # into the local review DB (re-runnable; keeps decisions)
