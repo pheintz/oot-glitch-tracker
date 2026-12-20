@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { embedFor, parseYouTubeTime } from "./embed.ts";
+import { embedFor, parseYouTubeTime, playerUrlFor, thumbnailFor } from "./embed.ts";
 
 describe("embedFor", () => {
   it.each([
@@ -59,5 +59,24 @@ describe("parseYouTubeTime", () => {
     ["garbage", 0],
   ])("%s → %d", (t, s) => {
     expect(parseYouTubeTime(t)).toBe(s);
+  });
+});
+
+describe("thumbnailFor / playerUrlFor", () => {
+  it("builds YouTube's thumbnail and player URLs from the video ID", () => {
+    const yt = embedFor("https://www.youtube.com/watch?v=AAAAAAAAAAA&t=83s");
+    expect(thumbnailFor(yt)).toBe("https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg");
+    expect(playerUrlFor(yt)).toBe("https://www.youtube.com/embed/AAAAAAAAAAA");
+  });
+
+  it("has none for X, Twitch or unknown links", () => {
+    for (const url of [
+      "https://x.com/someone/status/123",
+      "https://clips.twitch.tv/SomeClip",
+      "https://example.com/video",
+    ]) {
+      expect(thumbnailFor(embedFor(url))).toBeNull();
+      expect(playerUrlFor(embedFor(url))).toBeNull();
+    }
   });
 });

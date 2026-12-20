@@ -1147,3 +1147,34 @@ tbody tr:last-child td {
     white-space: normal;
   }
 }
+
+/* Video pages (videos/[id].astro) */
+.video-page h1 {
+  overflow-wrap: anywhere;
+}
+
+.video-page .embed {
+  max-width: 800px;
+}
+
+.video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+}
+
+.video-more {
+  max-width: 800px;
+  margin-top: 2.5rem;
+}
+
+.video-more h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.6rem;
+}
+
+.video-more-link {
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+}

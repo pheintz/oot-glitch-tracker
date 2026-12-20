@@ -142,6 +142,9 @@ const GROUP_LABEL: Record<AreaGroup["group"], string> = {
 /** An area's own page (src/pages/areas/[slug].astro). */
 export const areaPath = (area: Pick<AreasItem, "slug">) => `/areas/${area.slug}/`;
 
+/** A video's own page (src/pages/videos/[id].astro). */
+export const videoPath = (ev: Pick<Evidence, "id">) => `/videos/${ev.id}/`;
+
 /** When each video first appeared on the site (its Latest entry), by evidence ID. */
 export function addedAt(data: SiteData): Map<string, string> {
   const out = new Map<string, string>();

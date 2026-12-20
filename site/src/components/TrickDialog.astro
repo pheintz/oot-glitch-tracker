@@ -1,7 +1,8 @@
 ---
 /**
  * The video dialog for TrickList rows (home page and area pages). A click on a row opens the
- * video here instead of leaving the site; ?v=<evidence id> opens it on load (share links).
+ * video here instead of going to its page; ?v=<evidence id> opens it on load (older share links).
+ * "Copy link" copies the video's own page (/videos/<id>/), which has its own link preview.
  */
 ---
 
@@ -68,7 +69,7 @@
       box.append(iframe);
     }
     const original = $("trick-dialog-original") as HTMLAnchorElement;
-    original.href = row.href;
+    original.href = d.url ?? row.href;
     original.textContent =
       d.embedKind === "youtube"
         ? "Watch on YouTube"
@@ -93,7 +94,7 @@
     if (e.target === dialog) dialog.close(); // click on the backdrop
   });
   $("trick-dialog-share")?.addEventListener("click", async (e) => {
-    const url = `${location.origin}${location.pathname}?v=${dialog?.dataset.id ?? ""}`;
+    const url = `${location.origin}/videos/${dialog?.dataset.id ?? ""}/`;
     const button = e.currentTarget as HTMLButtonElement;
     try {
       await navigator.clipboard.writeText(url);

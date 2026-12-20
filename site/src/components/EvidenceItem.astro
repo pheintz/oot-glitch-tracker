@@ -1,5 +1,6 @@
 ---
 import type { Evidence } from "../generated/schemas.ts";
+import { videoPath } from "../lib/data.ts";
 import { evidenceTitle, formatDate, formatTimestamp, KIND } from "../lib/labels.ts";
 import Embed from "./Embed.astro";
 
@@ -36,6 +37,7 @@ const title = evidenceTitle(e);
   </p>
   <Embed url={e.url} title={title} timestampS={e.timestamp_s} />
   <p class="evidence-links">
+    <a href={videoPath(e)}>Video page</a>
     <a href={e.url} rel="noopener">Original</a>
     {e.archive_url && <a href={e.archive_url} rel="noopener">Archived copy</a>}
   </p>

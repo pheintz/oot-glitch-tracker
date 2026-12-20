@@ -127,12 +127,18 @@ test.describe("fixture content only", () => {
     await expect(index.getByRole("link", { name: /Not sorted yet/ })).toBeHidden();
     await expect(page.locator("#trick-count")).toHaveText("1 of 2 tricks");
 
-    await forest.getByRole("link", { name: /Fixture video/ }).click();
+    const row = forest.getByRole("link", { name: /Fixture video/ });
+    await expect(row).toHaveAttribute("href", "/videos/ev_01M6WJQ7YJ01DDNEWW61YCDPQY/");
+    await row.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("heading", { name: "Fixture video" })).toBeVisible();
     await expect(dialog.locator("iframe")).toHaveAttribute(
       "src",
       "https://www.youtube-nocookie.com/embed/AAAAAAAAAAA?start=83",
+    );
+    await expect(dialog.getByRole("link", { name: "Watch on YouTube" })).toHaveAttribute(
+      "href",
+      "https://www.youtube.com/watch?v=AAAAAAAAAAA&t=83s",
     );
     await expect(page).toHaveURL(/:\d+\/\?v=ev_01M6WJQ7YJ01DDNEWW61YCDPQY$/);
 
@@ -187,7 +193,76 @@ test.describe("fixture content only", () => {
     );
   });
 
-  test("robots.txt points at a sitemap of the home page, Latest and area pages", async ({
+  test("each video has its own page, with video metadata and click-to-load", async ({ page }) => {
+    const thirdParty: string[] = [];
+    page.on("request", (r) => {
+      if (/youtube|ytimg|twitch|twimg|(^|\.)x\.com$/.test(new URL(r.url()).hostname))
+        thirdParty.push(r.url());
+    });
+    await page.route(/youtube-nocookie\.com/, (route) => route.abort());
+    await page.goto("/videos/ev_01M6WJQ7YJ01DDNEWW61YCDPQY/");
+    await expect(page.getByRole("heading", { level: 1, name: "Fixture video" })).toBeVisible();
+    await expect(page).toHaveTitle(/^Fixture video · /);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://remake.soh.tools/videos/ev_01M6WJQ7YJ01DDNEWW61YCDPQY/",
+    );
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      /^Kokiri Forest trick video by FixtureRunner for the 2026 Ocarina of Time remake/,
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      "https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg",
+    );
+    const video = page.locator('[itemtype="https://schema.org/VideoObject"]');
+    await expect(video.locator('h1[itemprop="name"]')).toHaveText("Fixture video");
+    await expect(video.locator('[itemprop="author"] meta[itemprop="name"]')).toHaveAttribute(
+      "content",
+      "FixtureRunner",
+    );
+    await expect(video.locator('meta[itemprop="thumbnailUrl"]')).toHaveAttribute(
+      "content",
+      "https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg",
+    );
+    await expect(video.locator('meta[itemprop="uploadDate"]')).toHaveAttribute(
+      "content",
+      "2026-11-07T01:00:00Z",
+    );
+    await expect(video.locator('meta[itemprop="embedUrl"]')).toHaveAttribute(
+      "content",
+      "https://www.youtube.com/embed/AAAAAAAAAAA",
+    );
+    await expect(
+      page.locator(".crumbs").getByRole("link", { name: "Kokiri Forest" }),
+    ).toHaveAttribute("href", "/areas/kokiri-forest/");
+    await expect(page.getByRole("link", { name: "Watch on YouTube" })).toHaveAttribute(
+      "href",
+      "https://www.youtube.com/watch?v=AAAAAAAAAAA&t=83s",
+    );
+    expect(thirdParty, "no third-party requests before the click").toEqual([]);
+    await page.getByRole("link", { name: /Play here/ }).click();
+    await expect(page.locator(".embed iframe")).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/AAAAAAAAAAA?autoplay=1&start=83",
+    );
+
+    // A video with no player and no area: no VideoObject, links back to "Not sorted yet".
+    await page.goto("/videos/ev_01M6WJQ7YHQCFXTT0RXYJXNC5W/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Sample evidence (placeholder)" }),
+    ).toBeVisible();
+    await expect(page.locator("[itemscope]")).toHaveCount(0);
+    await expect(
+      page.locator(".crumbs").getByRole("link", { name: "Not sorted yet" }),
+    ).toHaveAttribute("href", "/#area-unsorted");
+    await expect(page.getByRole("link", { name: "Open the original" })).toHaveAttribute(
+      "href",
+      "https://example.com/sample-evidence",
+    );
+  });
+
+  test("robots.txt points at a sitemap of the home page, Latest, area and video pages", async ({
     request,
   }) => {
     const robots = await (await request.get("/robots.txt")).text();
@@ -201,6 +276,8 @@ test.describe("fixture content only", () => {
         "https://remake.soh.tools/",
         "https://remake.soh.tools/latest/",
         "https://remake.soh.tools/areas/kokiri-forest/",
+        "https://remake.soh.tools/videos/ev_01M6WJQ7YJ01DDNEWW61YCDPQY/",
+        "https://remake.soh.tools/videos/ev_01M6WJQ7YHQCFXTT0RXYJXNC5W/",
       ]),
     );
     expect(locs.some((l) => l?.includes("/tricks/"))).toBe(false);
@@ -220,7 +297,7 @@ test("no broken internal links", async ({ request }) => {
   const seen = new Set<string>();
   const queue = ["/"];
   const broken: string[] = [];
-  while (queue.length > 0 && seen.size < 500) {
+  while (queue.length > 0 && seen.size < 2000) {
     const path = queue.shift() ?? "/";
     if (seen.has(path)) continue;
     seen.add(path);

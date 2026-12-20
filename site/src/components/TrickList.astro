@@ -1,10 +1,12 @@
 ---
 /**
- * One area's videos as rows (home page and area pages). Every row is a plain link to the original;
- * with JavaScript, TrickDialog opens it in a dialog instead. `areaHref` is where the dialog's area
- * link goes: the area's anchor on the home page, or the area's own page.
+ * One area's videos as rows (home, area and video pages). Every row is a plain link to the video's
+ * own page; where TrickDialog is on the page, JavaScript opens the video in the dialog instead.
+ * `areaHref` is where the dialog's area link goes: the area's anchor on the home page, or the
+ * area's own page.
  */
 import type { AreasItem, Evidence } from "../generated/schemas.ts";
+import { videoPath } from "../lib/data.ts";
 import { embedFor } from "../lib/embed.ts";
 import { formatDate, formatTimestamp } from "../lib/labels.ts";
 
@@ -31,9 +33,9 @@ const zsr = area?.zsr ? `https://www.zsr.gg/oot2026/${area.zsr}` : "";
         <li data-search={`${title} ${v.author.name} ${areaName}`.toLowerCase()}>
           <a
             class="trick-row"
-            href={v.url}
-            rel="noopener"
+            href={videoPath(v)}
             data-id={v.id}
+            data-url={v.url}
             data-title={title}
             data-author={v.author.name}
             data-author-url={v.author.url ?? ""}

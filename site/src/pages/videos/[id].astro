@@ -1,0 +1,129 @@
+---
+/**
+ * One page per published video, so each trick can be found and linked on its own (owner request,
+ * 2026-12-20): title, runner, date and area, the click-to-load player, and the area's other videos.
+ * Rows on the home and area pages link here (with JavaScript they open the dialog instead).
+ *
+ * YouTube videos also carry schema.org VideoObject microdata, so search engines can list the page
+ * as a video. It's written as escaped attributes (no set:html, CLAUDE.md "Site"). X and Twitch
+ * videos have no thumbnail URL to give, so they get none.
+ */
+import Embed from "../../components/Embed.astro";
+import TrickList from "../../components/TrickList.astro";
+import type { AreasItem, Evidence } from "../../generated/schemas.ts";
+import Base from "../../layouts/Base.astro";
+import { areaPath, siteData, videosByArea } from "../../lib/data.ts";
+import { embedFor, playerUrlFor, thumbnailFor } from "../../lib/embed.ts";
+import { evidenceTitle, formatDate, formatTimestamp } from "../../lib/labels.ts";
+
+export async function getStaticPaths() {
+  const groups = videosByArea(await siteData());
+  return groups.flatMap((g) =>
+    g.areas.flatMap(({ area, videos }) =>
+      videos.map((video) => ({
+        params: { id: video.id },
+        props: { video, area, others: videos.filter((o) => o.id !== video.id) },
+      })),
+    ),
+  );
+}
+
+interface Props {
+  video: Evidence;
+  area: AreasItem | null;
+  others: Evidence[];
+}
+const { video: v, area, others } = Astro.props;
+const title = evidenceTitle(v);
+const embed = embedFor(v.url, v.timestamp_s);
+const thumbnail = thumbnailFor(embed);
+const playerUrl = playerUrlFor(embed);
+const areaHref = area ? areaPath(area) : "/#area-unsorted";
+const areaName = area?.name ?? "Not sorted yet";
+const zsr = area?.zsr ? `https://www.zsr.gg/oot2026/${area.zsr}` : null;
+const date = formatDate(v.published_at);
+const watch =
+  embed?.kind === "youtube"
+    ? "Watch on YouTube"
+    : embed?.kind === "twitch"
+      ? "Watch on Twitch"
+      : embed?.kind === "x"
+        ? "Watch on X"
+        : "Open the original";
+
+// "Fire Temple trick video by crimson065 for the 2026 Ocarina of Time remake on Nintendo Switch 2,
+// posted Dec 20, 2026." General and Techniques aren't places, so they read as "a video".
+const where = area && area.group !== "general" ? `${area.name} trick video` : "Trick video";
+const description = `${where} by ${v.author.name} for the 2026 Ocarina of Time remake on Nintendo Switch 2, posted ${date}.`;
+---
+
+<Base
+  title={title}
+  description={description}
+  image={thumbnail ? { url: thumbnail, width: 480, height: 360, alt: title } : undefined}
+>
+  <p class="crumbs">
+    <a href="/">Tricks</a> <span aria-hidden="true">›</span> <a href={areaHref}>{areaName}</a>
+  </p>
+  <article
+    class="video-page"
+    itemscope={thumbnail ? true : undefined}
+    itemtype={thumbnail ? "https://schema.org/VideoObject" : undefined}
+  >
+    <h1 itemprop={thumbnail ? "name" : undefined}>{title}</h1>
+    <p class="meta">
+      {
+        v.author.url ? (
+          <a href={v.author.url} rel="noopener">{v.author.name}</a>
+        ) : (
+          <span>{v.author.name}</span>
+        )
+      }
+      <span>·</span>
+      <time datetime={v.published_at}>{date}</time>
+      <span>·</span>
+      <a href={areaHref}>{areaName}</a>
+      {v.game_version && <span>· on {v.game_version}</span>}
+      {
+        typeof v.timestamp_s === "number" && v.timestamp_s > 0 && (
+          <span>· at {formatTimestamp(v.timestamp_s)}</span>
+        )
+      }
+    </p>
+    <Embed url={v.url} title={title} timestampS={v.timestamp_s} />
+    <div class="video-actions">
+      <a class="trick-button primary" href={v.url} rel="noopener">{watch}</a>
+      {zsr && <a class="trick-button" href={zsr} rel="noopener">ZSR guide</a>}
+    </div>
+    {
+      thumbnail && (
+        <>
+          <meta itemprop="description" content={description} />
+          <meta itemprop="thumbnailUrl" content={thumbnail} />
+          <meta itemprop="uploadDate" content={v.published_at} />
+          {playerUrl && <meta itemprop="embedUrl" content={playerUrl} />}
+          <span itemprop="author" itemscope itemtype="https://schema.org/Person" hidden>
+            <meta itemprop="name" content={v.author.name} />
+            {v.author.url && <meta itemprop="url" content={v.author.url} />}
+          </span>
+        </>
+      )
+    }
+  </article>
+
+  {
+    others.length > 0 && (
+      <section class="video-more" aria-labelledby="video-more-title">
+        <h2 id="video-more-title">
+          {area ? `More ${area.name} videos` : "Other videos not sorted yet"}
+        </h2>
+        <TrickList videos={others} area={area} areaHref={areaHref} />
+        {area && (
+          <p class="video-more-link">
+            <a href={areaHref}>{`All ${area.name} tricks and glitches`}</a>
+          </p>
+        )}
+      </section>
+    )
+  }
+</Base>

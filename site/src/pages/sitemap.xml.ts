@@ -1,10 +1,10 @@
 import type { APIRoute } from "astro";
-import { addedAt, areaPath, siteData, videosByArea } from "../lib/data.ts";
+import { addedAt, areaPath, siteData, videoPath, videosByArea } from "../lib/data.ts";
 
 /**
  * sitemap.xml for search engines (named in robots.txt and submitted in Search Console): the home
- * page, Latest, every area page and every glitch page. `lastmod` is when the newest video on that
- * page was added. Redirects, search, submit and the other unlinked pages are left out.
+ * page, Latest, every area page, every video page and every glitch page. `lastmod` is when the
+ * newest video on that page was added. Redirects, search, submit and the other unlinked pages are left out.
  */
 export const GET: APIRoute = async (context) => {
   const data = await siteData();
@@ -22,9 +22,13 @@ export const GET: APIRoute = async (context) => {
     { path: "/", lastmod: all },
     { path: "/latest/", lastmod: all },
   ];
-  for (const g of videosByArea(data))
+  const groups = videosByArea(data);
+  for (const g of groups)
     for (const { area, videos } of g.areas)
       if (area) pages.push({ path: areaPath(area), lastmod: newest(videos.map((v) => v.id)) });
+  for (const g of groups)
+    for (const { videos } of g.areas)
+      for (const v of videos) pages.push({ path: videoPath(v), lastmod: added.get(v.id) });
   for (const g of data.glitches) pages.push({ path: `/glitches/${g.slug}/`, lastmod: undefined });
 
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

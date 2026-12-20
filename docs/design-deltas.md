@@ -139,3 +139,14 @@ Still open: 3 (Discord servers and channels), 4 (starting tracked sources), 5 (a
   (`site/public/og.png`, 1200×630) and a large X card.
 - **Owner steps:** verify the site in Google Search Console and Bing Webmaster Tools and submit
   `https://remake.soh.tools/sitemap.xml`.
+- **Video pages (owner request, 2026-12-20):** `/videos/<evidence id>/` for every published video:
+  title, runner, date, area, the click-to-load player, a link to the original and ZSR, and the
+  area's other videos. The design has glitch pages for each trick but no page per video. Rows on
+  the home and area pages now link here (JavaScript still opens the dialog), "Copy link" copies this
+  page, and Latest entries link to it. Old `?v=` share links still open the dialog.
+  - YouTube videos carry schema.org `VideoObject` microdata (name, description, thumbnail, upload
+    date, embed URL), and `og:image` is the YouTube thumbnail. X and Twitch videos have no
+    thumbnail URL, so they get the default card and no `VideoObject`.
+  - The player still loads only on click, so Google may report "no video detected" for some pages
+    in Search Console's video report; the pages are still indexed as ordinary pages.
+  - The sitemap lists every video page, with `lastmod` from the video's Latest entry.

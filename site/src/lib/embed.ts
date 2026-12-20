@@ -56,3 +56,21 @@ export function embedFor(rawUrl: string, timestampS?: number | null): Embed | nu
 
   return null;
 }
+
+/**
+ * Still image for link previews and search engines (og:image, VideoObject thumbnailUrl). Only
+ * crawlers fetch it: visitors' browsers never load it, so it doesn't break click-to-load.
+ * YouTube only; X and Twitch don't publish a thumbnail URL we can build from the ID.
+ */
+export function thumbnailFor(embed: Embed | null): string | null {
+  return embed?.kind === "youtube"
+    ? `https://i.ytimg.com/vi/${encodeURIComponent(embed.videoId)}/hqdefault.jpg`
+    : null;
+}
+
+/** The provider's own player URL, for VideoObject embedUrl. YouTube only, like thumbnailFor. */
+export function playerUrlFor(embed: Embed | null): string | null {
+  return embed?.kind === "youtube"
+    ? `https://www.youtube.com/embed/${encodeURIComponent(embed.videoId)}`
+    : null;
+}
