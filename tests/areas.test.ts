@@ -48,6 +48,19 @@ describe("guessArea", () => {
     expect(guessArea(areas, { title: "hoolahoop" })).toEqual({ slug: null, how: null });
   });
 
+  it("reads ZR as Zora River in a title, but as the button in a description", () => {
+    expect(guessArea(areas, { title: "NOoT ZR Owl Skip" })).toEqual({
+      slug: "zora-river",
+      how: "title",
+    });
+    expect(
+      guessArea(areas, {
+        title: "Use Deku sticks with 0 item count (1.0)",
+        description: "Double tap ZR and then hold ZL while stepping onto a down slope.",
+      }),
+    ).toEqual({ slug: null, how: null });
+  });
+
   it("maps technique and general pages, and ignores route pages", () => {
     expect(areaFromZsrPage(areas, "/oot2026/tech/hookshot-storage")).toBe("techniques");
     expect(areaFromZsrPage(areas, "/oot2026/player-state-glitches/puberty-skip")).toBe(
