@@ -15,6 +15,10 @@ remake_markers:
   - oot 26
   - oot2026
   - ocarina of time 2026
+  # "Banc" is the remake's own word for a map (zsr.gg/oot2026/tech/banc-storage; owner, 2026-12-21).
+  # Not "banc" alone: as a substring it also matches "banco".
+  - bottle banc
+  - banc storage
 
 # Glitch words: raise extraction priority, and pick which transcript chunks go to the LLM.
 glitch_terms:

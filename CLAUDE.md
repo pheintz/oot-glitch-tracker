@@ -99,7 +99,7 @@ cd worker && .venv/Scripts/python -m media.youtube_match ../dumps/<date>-x --use
 # Then screen:build/load/publish on that folder. --titles <json of id → English title> for other languages.
 # Retitle a video in the review app with r. screen:publish uses the new title, and also updates videos it
 # exported earlier.
-# Remake check: title/description markers (Remake, OoT26, Ocarina of Time 2026), listed on zsr.gg/oot2026,
+# Remake check: title/description markers (Remake, OoT26, Ocarina of Time 2026, "Banc" tricks), listed on zsr.gg/oot2026,
 # or the thumbnail compared with confirmed remake footage. Speedrun VODs, playthroughs and streams are excluded.
 # screen:build marks every upload from a listed channel "remake confirmed", so do the remake check on a
 # rescan's new uploads before loading them. Already-loaded videos keep the owner's decisions. Anything that
